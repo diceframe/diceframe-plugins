@@ -64,12 +64,13 @@ Automation never executes the plugin entrypoint and cannot prove that executable
 
 - A v2 theme that only changes semantic tokens such as colors and fonts declares `theme.tokens`.
 - A v3 theme that ships full stylesheets and theme assets must also declare `theme.style` and provide the theme document through `contributes.theme`; stylesheets and other assets are declared through `contributes.theme_assets`.
-- `theme.style` is only allowed for `plugin_type: theme`. A full stylesheet shares the app origin and can change the entire interface, so point `min_app_version` at the first DiceFrame release that supports it.
+- `theme.style` is only allowed for `plugin_type: theme`. A full stylesheet shares the app origin and can change the entire interface; `min_app_version` is required and must not be lower than the first release that fully supports the capability (currently planned as `4.0.0`, subject to the release owner).
+- Full-stylesheet themes use the `notify` update policy: new versions are announced and installed only after user confirmation. Token-only v2 themes keep declarative automatic checks.
 - Copy overrides and layout directives live in the v3 theme document (`copy` / `layout`) and may only target host-approved keys and regions.
 
 ## Risk and update levels
 
-- `declarative`: a content pack, theme, or voice preset without a process entrypoint; checked and prompted when the store is opened, with updates installed only after user confirmation if permissions do not expand.
+- `declarative`: a content pack, voice preset, or v2 token theme without a process entrypoint; checked and prompted when the store is opened, with updates installed only after user confirmation if permissions do not expand. A v3 full-stylesheet theme is still a declarative stop process-wise, but its update policy is `notify`: it announces new versions instead of applying them automatically.
 - `unrestricted-process`: launches a process with the current user's operating-system privileges; updates are notification-only.
 - `bundled`: maintained by the DiceFrame organization and released with the application.
 - `approval-required`: a release expanded permissions or changed runtime behavior; installation and updates are paused.

@@ -31,7 +31,8 @@
 
 ## 更新策略
 
-- 声明型 `content-pack`、`theme`、`voice-pack`：权限和运行方式不变时，只检测并提示新版本，由用户确认后更新。
+- 声明型 `content-pack`、`voice-pack` 和 v2 token 主题：权限和运行方式不变时，只检测并提示新版本，由用户确认后更新。
+- 携带完整样式表的 v3 主题：更新策略为 `notify`，只提示新版本，由用户确认后安装。
 - `ruleset-runtime`：通过 RuntimeProbe stdio 进程参与规则权威结算，始终只提醒更新；必须声明 `ruleset_runtime` 和 `ruleset.execute`。
 - 包含 Python、Node、EXE 或其他进程入口的插件：只提示新版本，不静默更新。
 - 新版本增加权限、改变运行方式、转移仓库或更换插件 ID：暂停更新并要求重新审核。

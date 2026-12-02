@@ -1,5 +1,6 @@
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
@@ -26,6 +27,8 @@ const MAP_CONTRIBUTION_FIELDS = new Set([
   "map_definitions", "map_locations", "map_icons", "map_backgrounds",
 ]);
 const LISTING_STATUSES = new Set(["approved", "paused", "withdrawn"]);
+// 首个完整支持 theme.style + copy/layout 的正式核心版本。发布负责人核定后调整。
+const MIN_THEME_STYLE_VERSION = "4.0.0";
 
 // Keep the registry-side manifest guard aligned with DiceFrame's
 // src/plugin_host/requirements.py and RulesetCapabilities contract. A runtime
@@ -265,6 +268,14 @@ function classifyManifest(manifest) {
     };
   }
   if (DECLARATIVE_TYPES.has(manifest.plugin_type)) {
+    const fullStyles = manifest.plugin_type === "theme" && effectivePermissions(manifest).includes("theme.style");
+    if (fullStyles) {
+      return {
+        riskLevel: "declarative",
+        updatePolicy: "notify",
+        summary: "完整样式表主题；权限不变时只提醒更新，由用户确认后安装",
+      };
+    }
     return {
       riskLevel: "declarative",
       updatePolicy: "automatic",
@@ -293,6 +304,25 @@ function themeContributionDeclared(manifest) {
   return false;
 }
 
+function versionParts(value) {
+  return String(value || "").trim().replace(/^v/i, "").split("-")[0].split(".").map(part => {
+    const parsed = Number.parseInt(part, 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  });
+}
+
+function versionAtLeast(value, minimum) {
+  const current = versionParts(value);
+  const floor = versionParts(minimum);
+  for (let index = 0; index < 3; index += 1) {
+    const left = current[index] || 0;
+    const right = floor[index] || 0;
+    if (left > right) return true;
+    if (left < right) return false;
+  }
+  return true;
+}
+
 function validateManifest(manifest, expectedId, repositoryUrl) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error("plugin.json 必须是 JSON 对象");
   for (const key of ["schema_version", "id", "name", "version", "description", "plugin_type"]) {
@@ -313,16 +343,24 @@ function validateManifest(manifest, expectedId, repositoryUrl) {
   const permissions = cleanStringArray(manifest.permissions, "permissions");
   const unknown = permissions.filter(item => !ALLOWED_PERMISSIONS.has(item));
   if (unknown.length) throw new Error(`plugin.json 包含未知权限：${unknown.join(", ")}`);
-  if (manifest.min_app_version !== undefined && !SEMVER_RE.test(String(manifest.min_app_version))) {
-    throw new Error("plugin.json.min_app_version 必须使用三段式版本号，例如 3.5.0");
-  }
   if (permissions.includes("theme.style")) {
     if (manifest.plugin_type !== "theme") {
       throw new Error("theme.style 仅适用于 plugin_type: theme 的插件");
     }
+    if (typeof manifest.min_app_version !== "string" || !manifest.min_app_version.trim()) {
+      throw new Error(`声明 theme.style 的主题必须声明字符串 min_app_version（不低于 ${MIN_THEME_STYLE_VERSION}）`);
+    }
+    if (
+      !SEMVER_RE.test(manifest.min_app_version)
+      || !versionAtLeast(manifest.min_app_version, MIN_THEME_STYLE_VERSION)
+    ) {
+      throw new Error(`theme.style 主题的 min_app_version 必须不低于 ${MIN_THEME_STYLE_VERSION}`);
+    }
     if (!themeContributionDeclared(manifest)) {
       throw new Error("声明 theme.style 的主题插件必须在 contributes.theme 中提供主题描述文件");
     }
+  } else if (manifest.min_app_version !== undefined && !SEMVER_RE.test(String(manifest.min_app_version))) {
+    throw new Error("plugin.json.min_app_version 必须使用三段式版本号，例如 4.0.0");
   }
   const risk = classifyManifest(manifest);
   if (risk.updatePolicy === "blocked") throw new Error(risk.summary);
@@ -399,6 +437,34 @@ async function githubApi(apiPath, options = {}) {
   }
   if (response.status === 204) return null;
   return response.json();
+}
+
+async function downloadFileSha256(url, token, maxBytes = 100 * 1024 * 1024) {
+  const response = await fetch(url, {
+    redirect: "follow",
+    headers: {
+      Accept: "application/octet-stream",
+      "User-Agent": "diceframe-plugin-registry",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!response.ok) throw new Error(`下载批准工件失败：HTTP ${response.status}`);
+  if (!response.body) throw new Error("下载批准工件失败：响应没有正文");
+  const hash = crypto.createHash("sha256");
+  const reader = response.body.getReader();
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error(`批准工件超过 ${maxBytes} 字节上限`);
+    }
+    hash.update(value);
+  }
+  return hash.digest("hex");
 }
 
 async function getJsonFile(owner, repo, filePath, ref, token) {
@@ -681,6 +747,7 @@ module.exports = {
   addedPermissions,
   classifyManifest,
   detailFromSnapshot,
+  downloadFileSha256,
   effectivePermissions,
   field,
   findLicenseFile,

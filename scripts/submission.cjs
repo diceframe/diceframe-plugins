@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const {
+  downloadFileSha256,
   generateDetails,
   githubApi,
   loadReleaseSnapshot,
@@ -128,6 +129,9 @@ async function approve() {
   if (current.commitSha !== marker.commit_sha || current.releaseTag !== marker.release_tag) {
     throw new Error("插件最新 Release 在检查后发生变化，请先回复 /recheck");
   }
+  // 批准身份必须绑定客户端实际下载的提交归档，而不是 commit SHA 或 manifest 摘要。
+  const approvedArchiveUrl = `https://github.com/${normalized.owner}/${normalized.repo}/archive/${current.commitSha}.zip`;
+  const approvedArtifactSha256 = await downloadFileSha256(approvedArchiveUrl, TOKEN);
   const entriesPath = path.join(ROOT, "plugins.json");
   const entries = readJson(entriesPath);
   if (entries.some(item => item.id === marker.id)) throw new Error(`插件 ID 已存在：${marker.id}`);
@@ -137,6 +141,8 @@ async function approve() {
     branch: marker.branch,
     approved_release_tag: marker.release_tag,
     approved_commit: marker.commit_sha,
+    approved_archive_url: approvedArchiveUrl,
+    approved_artifact_sha256: approvedArtifactSha256,
     risk_level: marker.risk_level,
     update_policy: marker.update_policy,
     approved_permissions: marker.permissions,
