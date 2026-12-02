@@ -154,6 +154,26 @@
     "listing_status": "approved"
   },
   {
+    "id": "comic-ink-theme",
+    "repository_url": "https://github.com/EOEOY/comic-ink-theme",
+    "branch": "main",
+    "approved_release_tag": "v0.1.0",
+    "approved_commit": "08d7dcb8f39bd1dc81ca065f4092e0037373835e",
+    "risk_level": "declarative",
+    "update_policy": "notify",
+    "approved_permissions": [
+      "plugin.config",
+      "theme.style",
+      "theme.tokens"
+    ],
+    "trust_level": "community",
+    "approved_by": "EOEOY",
+    "approved_at": "2026-12-02T17:45:00.466Z",
+    "approved_archive_url": "https://github.com/EOEOY/comic-ink-theme/archive/08d7dcb8f39bd1dc81ca065f4092e0037373835e.zip",
+    "approved_artifact_sha256": "efb656efe017836b464766cb4f431f12fce064857023ecebb40789b14177a62c",
+    "listing_status": "approved"
+  },
+  {
     "id": "dnd-embervault",
     "repository_url": "https://github.com/FalconKu/dnd-embervault",
     "branch": "main",
@@ -287,6 +307,26 @@
     "listing_status": "approved"
   },
   {
+    "id": "pixel-quest-theme",
+    "repository_url": "https://github.com/EOEOY/pixel-quest-theme",
+    "branch": "main",
+    "approved_release_tag": "v0.1.0",
+    "approved_commit": "4e2fc7828447d946e69ecfa77180da7887cdb8fc",
+    "risk_level": "declarative",
+    "update_policy": "notify",
+    "approved_permissions": [
+      "plugin.config",
+      "theme.style",
+      "theme.tokens"
+    ],
+    "trust_level": "community",
+    "approved_by": "EOEOY",
+    "approved_at": "2026-12-02T17:44:56.273Z",
+    "approved_archive_url": "https://github.com/EOEOY/pixel-quest-theme/archive/4e2fc7828447d946e69ecfa77180da7887cdb8fc.zip",
+    "approved_artifact_sha256": "1e73119691fa6f26eaa8250c9cf5347f9bf1b1b1aa6216d4424f6872dac394f9",
+    "listing_status": "approved"
+  },
+  {
     "id": "qq-napcat",
     "repository_url": "https://github.com/diceframe/qq-napcat",
     "branch": "main",
@@ -307,6 +347,46 @@
     "approved_at": "2026-08-05T00:00:00.000Z",
     "approved_archive_url": "https://github.com/diceframe/qq-napcat/archive/09d24a2680adc288dc478e7536807140da01a26f.zip",
     "approved_artifact_sha256": "24da149a0ceb771a9c5c2ebd556c77efe474c9c347c6722e469b1a6ee50990d5",
+    "listing_status": "approved"
+  },
+  {
+    "id": "synthwave-theme",
+    "repository_url": "https://github.com/EOEOY/synthwave-theme",
+    "branch": "main",
+    "approved_release_tag": "v0.1.0",
+    "approved_commit": "7af6d7584c8659f9a9a0ad389b1ef6ae00201c8f",
+    "risk_level": "declarative",
+    "update_policy": "notify",
+    "approved_permissions": [
+      "plugin.config",
+      "theme.style",
+      "theme.tokens"
+    ],
+    "trust_level": "community",
+    "approved_by": "EOEOY",
+    "approved_at": "2026-12-02T17:45:04.285Z",
+    "approved_archive_url": "https://github.com/EOEOY/synthwave-theme/archive/7af6d7584c8659f9a9a0ad389b1ef6ae00201c8f.zip",
+    "approved_artifact_sha256": "b9c970705ac9308f22ca3d86afed68e96d523054b8bde04061fc109f172a4585",
+    "listing_status": "approved"
+  },
+  {
+    "id": "tactical-hud-theme",
+    "repository_url": "https://github.com/EOEOY/tactical-hud-theme",
+    "branch": "main",
+    "approved_release_tag": "v0.1.0",
+    "approved_commit": "4b0cc75092387938468cc6e81808b2851f5b6a33",
+    "risk_level": "declarative",
+    "update_policy": "notify",
+    "approved_permissions": [
+      "plugin.config",
+      "theme.style",
+      "theme.tokens"
+    ],
+    "trust_level": "community",
+    "approved_by": "EOEOY",
+    "approved_at": "2026-12-02T17:44:52.469Z",
+    "approved_archive_url": "https://github.com/EOEOY/tactical-hud-theme/archive/4b0cc75092387938468cc6e81808b2851f5b6a33.zip",
+    "approved_artifact_sha256": "a4551607884af94dbbc2a73c8678c5b3148530b0f3bf2658a1ce9d81a20597d6",
     "listing_status": "approved"
   }
 ]
