@@ -46,6 +46,49 @@ test("declarative plugins can auto-update", () => {
   assert.equal(classifyManifest(baseManifest).updatePolicy, "automatic");
 });
 
+test("full-stylesheet themes declare theme.style and a theme contribution", () => {
+  const manifest = {
+    ...baseManifest,
+    id: "hud-theme",
+    plugin_type: "theme",
+    permissions: ["plugin.config", "theme.style", "theme.tokens"],
+    contributes: {
+      theme: "theme/theme.json",
+      theme_assets: ["theme/*.css", "theme/*.svg"],
+    },
+    min_app_version: "3.5.0",
+  };
+  const result = validateManifest(manifest, "hud-theme", "https://github.com/example/hud-theme");
+  assert.deepEqual(result.permissions, ["plugin.config", "theme.style", "theme.tokens"]);
+  assert.deepEqual(effectivePermissions(manifest), ["plugin.config", "theme.style", "theme.tokens"]);
+});
+
+test("theme.style is restricted to themes with a declared theme document", () => {
+  const base = {
+    ...baseManifest,
+    permissions: ["plugin.config", "theme.style"],
+  };
+  assert.throws(() => validateManifest(
+    { ...base, plugin_type: "content-pack", contributes: { theme: "theme/theme.json" } },
+    "demo-pack",
+    "https://github.com/example/demo-pack",
+  ), /仅适用于/);
+  assert.throws(() => validateManifest(
+    { ...base, plugin_type: "theme" },
+    "demo-pack",
+    "https://github.com/example/demo-pack",
+  ), /contributes\.theme/);
+});
+
+test("min_app_version must be semantic when declared", () => {
+  const manifest = { ...baseManifest, min_app_version: "3.5" };
+  assert.throws(() => validateManifest(
+    manifest,
+    "demo-pack",
+    "https://github.com/example/demo-pack",
+  ), /min_app_version/);
+});
+
 test("voice presets are installable declarative plugins", () => {
   const manifest = {
     ...baseManifest,

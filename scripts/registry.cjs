@@ -19,7 +19,7 @@ const INSTALLABLE_TYPES = new Set([
 const ALLOWED_PERMISSIONS = new Set([
   "process.spawn", "network.client", "diceframe.http", "plugin.config",
   "plugin.secrets", "plugin.data", "content.read", "content.import",
-  "theme.tokens", "map.assets", "voice.assets", "tool.execute", "ruleset.execute",
+  "theme.tokens", "theme.style", "map.assets", "voice.assets", "tool.execute", "ruleset.execute",
   "bot.extend", "tunnel.publish",
 ]);
 const MAP_CONTRIBUTION_FIELDS = new Set([
@@ -278,6 +278,21 @@ function classifyManifest(manifest) {
   };
 }
 
+function themeContributionDeclared(manifest) {
+  const contributes = manifest.contributes;
+  if (!contributes || typeof contributes !== "object" || Array.isArray(contributes)) return false;
+  for (const key of ["theme", "themes"]) {
+    const value = contributes[key];
+    if (typeof value === "string" && value.trim()) return true;
+    if (
+      Array.isArray(value)
+      && value.length > 0
+      && value.every(item => typeof item === "string" && item.trim())
+    ) return true;
+  }
+  return false;
+}
+
 function validateManifest(manifest, expectedId, repositoryUrl) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error("plugin.json 必须是 JSON 对象");
   for (const key of ["schema_version", "id", "name", "version", "description", "plugin_type"]) {
@@ -298,6 +313,17 @@ function validateManifest(manifest, expectedId, repositoryUrl) {
   const permissions = cleanStringArray(manifest.permissions, "permissions");
   const unknown = permissions.filter(item => !ALLOWED_PERMISSIONS.has(item));
   if (unknown.length) throw new Error(`plugin.json 包含未知权限：${unknown.join(", ")}`);
+  if (manifest.min_app_version !== undefined && !SEMVER_RE.test(String(manifest.min_app_version))) {
+    throw new Error("plugin.json.min_app_version 必须使用三段式版本号，例如 3.5.0");
+  }
+  if (permissions.includes("theme.style")) {
+    if (manifest.plugin_type !== "theme") {
+      throw new Error("theme.style 仅适用于 plugin_type: theme 的插件");
+    }
+    if (!themeContributionDeclared(manifest)) {
+      throw new Error("声明 theme.style 的主题插件必须在 contributes.theme 中提供主题描述文件");
+    }
+  }
   const risk = classifyManifest(manifest);
   if (risk.updatePolicy === "blocked") throw new Error(risk.summary);
   if (manifest.plugin_type === "ruleset-runtime" && !effectivePermissions(manifest).includes("ruleset.execute")) {

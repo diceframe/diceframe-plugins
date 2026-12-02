@@ -60,6 +60,13 @@
 
 自动检查不会执行插件入口代码，也不能证明代码没有恶意行为。
 
+## 主题插件
+
+- 只改颜色、字体等语义 token 的 v2 主题声明 `theme.tokens`。
+- 携带完整样式表与主题资源的 v3 主题还必须声明 `theme.style`，并在 `contributes.theme` 中提供主题描述文件；样式表等资源用 `contributes.theme_assets` 声明。
+- `theme.style` 只允许用于 `plugin_type: theme`。完整样式表与主应用同源、会改变全部界面外观，请把 `min_app_version` 指向首个支持该能力的 DiceFrame 版本。
+- 文案覆盖与布局指令属于 v3 主题描述文件（`copy` / `layout`），只能使用宿主允许的键和区块。
+
 ## 风险与更新等级
 
 - `declarative`：无进程入口的内容包、主题或音色预设；权限不扩大时，打开商店会检查新版本，并在用户确认后更新。

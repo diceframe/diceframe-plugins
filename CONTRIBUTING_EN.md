@@ -60,6 +60,13 @@ Automation verifies that:
 
 Automation never executes the plugin entrypoint and cannot prove that executable code is harmless.
 
+## Theme plugins
+
+- A v2 theme that only changes semantic tokens such as colors and fonts declares `theme.tokens`.
+- A v3 theme that ships full stylesheets and theme assets must also declare `theme.style` and provide the theme document through `contributes.theme`; stylesheets and other assets are declared through `contributes.theme_assets`.
+- `theme.style` is only allowed for `plugin_type: theme`. A full stylesheet shares the app origin and can change the entire interface, so point `min_app_version` at the first DiceFrame release that supports it.
+- Copy overrides and layout directives live in the v3 theme document (`copy` / `layout`) and may only target host-approved keys and regions.
+
 ## Risk and update levels
 
 - `declarative`: a content pack, theme, or voice preset without a process entrypoint; checked and prompted when the store is opened, with updates installed only after user confirmation if permissions do not expand.
