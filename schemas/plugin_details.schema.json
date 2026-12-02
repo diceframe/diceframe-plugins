@@ -40,6 +40,7 @@
       "trust_level": {"enum": ["official", "community"]},
       "installable": {"type": "boolean"},
       "verification_error": {"type": "string"},
+      "min_app_version": {"type": "string", "description": "第一个支持该插件能力的 DiceFrame 版本，例如 3.5.0"},
       "approved_permissions": {"type": "array", "items": {"type": "string"}},
       "permissions": {"type": "array", "items": {"type": "string"}},
       "capabilities": {"type": "array", "items": {"type": "string"}},

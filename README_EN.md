@@ -31,7 +31,8 @@ See the [contribution guide](CONTRIBUTING_EN.md) for the complete requirements.
 
 ## Update policy
 
-- Declarative `content-pack`, `theme`, and `voice-pack` plugins are checked for new versions and notified; updates are installed only after user confirmation, while their permissions and runtime model remain unchanged.
+- Declarative `content-pack`, `voice-pack`, and v2 token themes are checked for new versions and notified; updates are installed only after user confirmation, while their permissions and runtime model remain unchanged.
+- v3 full-stylesheet themes use the `notify` policy: new versions are announced and installed only after user confirmation.
 - Plugins that launch Python, Node, executables, or another process only notify users about updates; they are never silently updated.
 - `ruleset-runtime` plugins use the RuntimeProbe stdio process boundary for authoritative rules; they always use notification-only updates and must declare `ruleset_runtime` plus `ruleset.execute`.
 - A permission increase, runtime change, repository transfer, or plugin ID change pauses updates and requires another review.
