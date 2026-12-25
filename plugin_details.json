@@ -238,6 +238,98 @@
     }
   },
   {
+    "id": "coc-butterfly-manor-mengdie",
+    "name": "蝶之乡·梦蝶（CoC 7e）",
+    "version": "4.0.6",
+    "description": "CoC 7e 原创短冒险：蒸汽初兴的年代，郝曼子爵的蝶之乡古堡。持银蝶火漆邀请函赴约的客人一茬接一茬地回来，个个比去时更精神。117 个节点、5 章、4 个目标、10 个里程碑、7 个结局；配 16 条常驻守秘人手册、79 条按需检索的地点／人物／道具卡与一张三带地图，检定、战斗、理智全部按 CoC 7 版判。v4.0.6 审计修正：镇口路线门控、餐馆中性吃饭、晚宴默认回房、NPC 真名/别名统一。完整说明与版本史见 README.md。",
+    "plugin_type": "content-pack",
+    "repository_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie",
+    "branch": "main",
+    "author": "fyzh2022",
+    "stars": 0,
+    "release_tag": "v4.0.6",
+    "release_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie/releases/tag/v4.0.6",
+    "commit_sha": "85ffd0c18b51766c141419208e1ec33dea2249ec",
+    "latest": {
+      "version": "4.0.6",
+      "release_tag": "v4.0.6",
+      "release_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie/releases/tag/v4.0.6",
+      "commit_sha": "85ffd0c18b51766c141419208e1ec33dea2249ec",
+      "published_at": "2026-12-09T09:11:51Z",
+      "requires_approval": false
+    },
+    "archive_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie/archive/85ffd0c18b51766c141419208e1ec33dea2249ec.zip",
+    "distribution": "repository",
+    "risk_level": "declarative",
+    "update_policy": "automatic",
+    "approved_permissions": [
+      "content.read"
+    ],
+    "approved_release_tag": "v4.0.6",
+    "approved_commit": "85ffd0c18b51766c141419208e1ec33dea2249ec",
+    "approved_archive_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie/archive/85ffd0c18b51766c141419208e1ec33dea2249ec.zip",
+    "approved_artifact_sha256": "ec2f670089c29d4f232768bc4627a13acec9e2b71ac1f691aa5a343d317b21b8",
+    "listing_status": "approved",
+    "permission_changes": [],
+    "permissions": [
+      "content.read"
+    ],
+    "capabilities": [
+      "content.world"
+    ],
+    "trust_level": "community",
+    "installable": true,
+    "verification_error": "",
+    "manifest": {
+      "schema_version": 1,
+      "content_schema_version": 2,
+      "locale_schema_version": 1,
+      "default_locale": "zh-CN",
+      "supported_locales": [
+        "zh-CN"
+      ],
+      "id": "coc-butterfly-manor-mengdie",
+      "name": "蝶之乡·梦蝶（CoC 7e）",
+      "version": "4.0.6",
+      "description": "CoC 7e 原创短冒险：蒸汽初兴的年代，郝曼子爵的蝶之乡古堡。持银蝶火漆邀请函赴约的客人一茬接一茬地回来，个个比去时更精神。117 个节点、5 章、4 个目标、10 个里程碑、7 个结局；配 16 条常驻守秘人手册、79 条按需检索的地点／人物／道具卡与一张三带地图，检定、战斗、理智全部按 CoC 7 版判。v4.0.6 审计修正：镇口路线门控、餐馆中性吃饭、晚宴默认回房、NPC 真名/别名统一。完整说明与版本史见 README.md。",
+      "compatible_rulesets": [
+        "coc7"
+      ],
+      "plugin_type": "content-pack",
+      "content_profile": "adventure-module",
+      "content_delivery_mode": "catalog",
+      "license": "CC-BY-NC-4.0",
+      "config_schema": "config.schema.json",
+      "adventure_packages": [
+        "adventures/butterfly-manor-mengdie"
+      ],
+      "capabilities": [
+        "content.world"
+      ],
+      "permissions": [
+        "content.read"
+      ],
+      "contributes": {
+        "world_templates": [
+          "content/worlds/*.json"
+        ],
+        "lorebooks": [
+          "content/lorebooks/*.json"
+        ],
+        "map_definitions": [
+          "maps/definitions/*.json"
+        ],
+        "map_icons": [
+          "maps/icons/*.webp"
+        ],
+        "map_backgrounds": [
+          "maps/backgrounds/*.webp"
+        ]
+      },
+      "docs": "README.md"
+    }
+  },
+  {
     "id": "coc-dagon",
     "name": "大衮：深潮之下",
     "version": "1.0.3",

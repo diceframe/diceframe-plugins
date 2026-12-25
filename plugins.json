@@ -64,6 +64,23 @@
     "listing_status": "approved"
   },
   {
+    "id": "coc-butterfly-manor-mengdie",
+    "repository_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie",
+    "branch": "main",
+    "approved_release_tag": "v4.0.6",
+    "approved_commit": "85ffd0c18b51766c141419208e1ec33dea2249ec",
+    "approved_archive_url": "https://github.com/fyzh2022/diceframe-coc-butterfly-manor-mengdie/archive/85ffd0c18b51766c141419208e1ec33dea2249ec.zip",
+    "approved_artifact_sha256": "ec2f670089c29d4f232768bc4627a13acec9e2b71ac1f691aa5a343d317b21b8",
+    "risk_level": "declarative",
+    "update_policy": "automatic",
+    "approved_permissions": [
+      "content.read"
+    ],
+    "trust_level": "community",
+    "approved_by": "EOEOY",
+    "approved_at": "2026-12-25T02:06:04.212Z"
+  },
+  {
     "id": "coc-dagon",
     "repository_url": "https://github.com/FalconKu/coc-dagon",
     "branch": "main",
