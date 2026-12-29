@@ -245,11 +245,11 @@
     "listing_status": "approved"
   },
   {
-    "id": "frieren-journey",
-    "repository_url": "https://github.com/EOEOY/frieren-journey",
-    "branch": "master",
-    "approved_release_tag": "v1.2.0",
-    "approved_commit": "31a04e52e77f20521cd020f793edf6aecbef746e",
+    "id": "frelia-journey",
+    "repository_url": "https://github.com/EOEOY/frelia-journey",
+    "branch": "main",
+    "approved_release_tag": "v1.0.0",
+    "approved_commit": "32f74d47b494a785d90374524c3ac323fb9081b0",
     "risk_level": "declarative",
     "update_policy": "automatic",
     "approved_permissions": [
@@ -259,17 +259,17 @@
     ],
     "trust_level": "community",
     "approved_by": "EOEOY",
-    "approved_at": "2026-08-03T01:52:44.739Z",
-    "approved_archive_url": "https://github.com/EOEOY/frieren-journey/archive/31a04e52e77f20521cd020f793edf6aecbef746e.zip",
-    "approved_artifact_sha256": "1b680f9815d486a714a5b78dce9f0a5ffb47862fcc6d05ae50dd049a01adf436",
+    "approved_at": "2026-12-29T15:16:00.000Z",
+    "approved_archive_url": "https://github.com/EOEOY/frelia-journey/archive/32f74d47b494a785d90374524c3ac323fb9081b0.zip",
+    "approved_artifact_sha256": "e1437d87bf92d2eb6a4e2b754351a44c4684d63260a4ea9fd9458657e9556663",
     "listing_status": "approved"
   },
   {
-    "id": "hyouka",
-    "repository_url": "https://github.com/EOEOY/hyouka",
+    "id": "hyourin-club",
+    "repository_url": "https://github.com/EOEOY/hyourin-club",
     "branch": "main",
-    "approved_release_tag": "v1.2.0",
-    "approved_commit": "b95366b96ba88d2054833cc3c0192a6edb982b39",
+    "approved_release_tag": "v1.0.0",
+    "approved_commit": "2d9cff4b7133b15ea2d45c8607440722f7a27334",
     "risk_level": "declarative",
     "update_policy": "automatic",
     "approved_permissions": [
@@ -279,9 +279,9 @@
     ],
     "trust_level": "community",
     "approved_by": "EOEOY",
-    "approved_at": "2026-08-04T12:44:37.112Z",
-    "approved_archive_url": "https://github.com/EOEOY/hyouka/archive/b95366b96ba88d2054833cc3c0192a6edb982b39.zip",
-    "approved_artifact_sha256": "2cb636ad7f8ada3ce25b032281ed94c8be05838662ab39070daad911c41e9ad5",
+    "approved_at": "2026-12-29T15:16:00.000Z",
+    "approved_archive_url": "https://github.com/EOEOY/hyourin-club/archive/2d9cff4b7133b15ea2d45c8607440722f7a27334.zip",
+    "approved_artifact_sha256": "0ee9184ae5db4580c6b0c5041fbd7c8d7b81fbf518113366ed0f6d208afaee0a",
     "listing_status": "approved"
   },
   {

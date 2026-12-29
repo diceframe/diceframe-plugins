@@ -819,87 +819,19 @@
       }
     },
     {
-      "id": "frieren-journey",
-      "name": "葬送的芙莉莲·旅途",
-      "version": "1.3.0",
-      "summary": "以《葬送的芙莉莲》为蓝本的完整奇幻冒险规则包：魔王战后的百年旅程、魔法使等级、人类魔法、魔力制限与魔族。启用后创建游戏即可选择本世界与规则。非官方同人，版权归原作所有。",
+      "id": "frelia-journey",
+      "name": "远行的芙蕾莉·旅途",
+      "version": "1.0.0",
+      "summary": "原创奇幻长旅冒险规则包：灾厄终结后的漫长北行、魔法使阶位、解析魔法、魔力收敛与魔族冲突。启用后创建游戏即可选择本世界与规则。",
       "plugin_type": "content-pack",
       "installable": true,
       "status": "approved",
       "risk_level": "declarative",
       "update_policy": "automatic",
-      "repository_url": "https://github.com/EOEOY/frieren-journey",
-      "archive_url": "https://github.com/EOEOY/frieren-journey/archive/0d7da03d042ab5a69b13c359d1a84bace3b32bb3.zip",
-      "release_tag": "v1.3.0",
-      "release_url": "https://github.com/EOEOY/frieren-journey/releases/tag/v1.3.0",
-      "branch": "master",
-      "author": "EOEOY",
-      "stars": 0,
-      "trust_level": "community",
-      "tags": [],
-      "permissions": [
-        "content.import",
-        "content.read",
-        "plugin.config"
-      ],
-      "approved_permissions": [
-        "content.import",
-        "content.read",
-        "plugin.config"
-      ],
-      "capabilities": [
-        "content.character-template",
-        "content.rule",
-        "content.world"
-      ],
-      "latest": {
-        "version": "1.3.0",
-        "release_tag": "v1.3.0",
-        "release_url": "https://github.com/EOEOY/frieren-journey/releases/tag/v1.3.0",
-        "commit_sha": "0d7da03d042ab5a69b13c359d1a84bace3b32bb3",
-        "published_at": "2026-11-07T14:46:27Z",
-        "requires_approval": false
-      },
-      "commit_sha": "0d7da03d042ab5a69b13c359d1a84bace3b32bb3",
-      "approved_release_tag": "v1.2.0",
-      "approved_commit": "31a04e52e77f20521cd020f793edf6aecbef746e",
-      "approved_archive_url": "https://github.com/EOEOY/frieren-journey/archive/31a04e52e77f20521cd020f793edf6aecbef746e.zip",
-      "approved_artifact_sha256": "1b680f9815d486a714a5b78dce9f0a5ffb47862fcc6d05ae50dd049a01adf436",
-      "docs": "README_CN.md",
-      "homepage": "https://github.com/EOEOY/frieren-journey",
-      "content_profile": "content-pack",
-      "content_delivery_mode": "legacy_autoimport",
-      "ruleset_targets": [
-        "frieren_magic_rule"
-      ],
-      "ruleset_declared": true,
-      "system_agnostic": false,
-      "adventure_count": 0,
-      "automation_level": "",
-      "languages": [
-        "zh-CN"
-      ],
-      "min_app_version": "2.5.0",
-      "artifact": {
-        "distribution": "approved-archive",
-        "url": "https://github.com/EOEOY/frieren-journey/archive/31a04e52e77f20521cd020f793edf6aecbef746e.zip",
-        "sha256": "1b680f9815d486a714a5b78dce9f0a5ffb47862fcc6d05ae50dd049a01adf436"
-      }
-    },
-    {
-      "id": "hyouka",
-      "name": "冰菓·古典部推理",
-      "version": "1.3.0",
-      "summary": "以《冰菓》（古典部系列）为蓝本的日常推理内容包：校园谜题、观察与询问、限时推理。推理靠脑力、骰子只决定信息获取。非官方同人，版权归原作所有。",
-      "plugin_type": "content-pack",
-      "installable": true,
-      "status": "approved",
-      "risk_level": "declarative",
-      "update_policy": "automatic",
-      "repository_url": "https://github.com/EOEOY/hyouka",
-      "archive_url": "https://github.com/EOEOY/hyouka/archive/dac1ceb25c27c809df1bdbfcf7674ef9f4e58bb9.zip",
-      "release_tag": "v1.3.0",
-      "release_url": "https://github.com/EOEOY/hyouka/releases/tag/v1.3.0",
+      "repository_url": "https://github.com/EOEOY/frelia-journey",
+      "archive_url": "https://github.com/EOEOY/frelia-journey/archive/32f74d47b494a785d90374524c3ac323fb9081b0.zip",
+      "release_tag": "v1.0.0",
+      "release_url": "https://github.com/EOEOY/frelia-journey/releases/tag/v1.0.0",
       "branch": "main",
       "author": "EOEOY",
       "stars": 0,
@@ -921,24 +853,24 @@
         "content.world"
       ],
       "latest": {
-        "version": "1.3.0",
-        "release_tag": "v1.3.0",
-        "release_url": "https://github.com/EOEOY/hyouka/releases/tag/v1.3.0",
-        "commit_sha": "dac1ceb25c27c809df1bdbfcf7674ef9f4e58bb9",
-        "published_at": "2026-11-07T14:46:28Z",
+        "version": "1.0.0",
+        "release_tag": "v1.0.0",
+        "release_url": "https://github.com/EOEOY/frelia-journey/releases/tag/v1.0.0",
+        "commit_sha": "32f74d47b494a785d90374524c3ac323fb9081b0",
+        "published_at": "2026-12-29T15:15:25Z",
         "requires_approval": false
       },
-      "commit_sha": "dac1ceb25c27c809df1bdbfcf7674ef9f4e58bb9",
-      "approved_release_tag": "v1.2.0",
-      "approved_commit": "b95366b96ba88d2054833cc3c0192a6edb982b39",
-      "approved_archive_url": "https://github.com/EOEOY/hyouka/archive/b95366b96ba88d2054833cc3c0192a6edb982b39.zip",
-      "approved_artifact_sha256": "2cb636ad7f8ada3ce25b032281ed94c8be05838662ab39070daad911c41e9ad5",
+      "commit_sha": "32f74d47b494a785d90374524c3ac323fb9081b0",
+      "approved_release_tag": "v1.0.0",
+      "approved_commit": "32f74d47b494a785d90374524c3ac323fb9081b0",
+      "approved_archive_url": "https://github.com/EOEOY/frelia-journey/archive/32f74d47b494a785d90374524c3ac323fb9081b0.zip",
+      "approved_artifact_sha256": "e1437d87bf92d2eb6a4e2b754351a44c4684d63260a4ea9fd9458657e9556663",
       "docs": "README_CN.md",
-      "homepage": "https://github.com/EOEOY/hyouka",
+      "homepage": "https://github.com/EOEOY/frelia-journey",
       "content_profile": "content-pack",
       "content_delivery_mode": "legacy_autoimport",
       "ruleset_targets": [
-        "hyouka_rule"
+        "frelia_magic_rule"
       ],
       "ruleset_declared": true,
       "system_agnostic": false,
@@ -950,8 +882,76 @@
       "min_app_version": "2.5.0",
       "artifact": {
         "distribution": "approved-archive",
-        "url": "https://github.com/EOEOY/hyouka/archive/b95366b96ba88d2054833cc3c0192a6edb982b39.zip",
-        "sha256": "2cb636ad7f8ada3ce25b032281ed94c8be05838662ab39070daad911c41e9ad5"
+        "url": "https://github.com/EOEOY/frelia-journey/archive/32f74d47b494a785d90374524c3ac323fb9081b0.zip",
+        "sha256": "e1437d87bf92d2eb6a4e2b754351a44c4684d63260a4ea9fd9458657e9556663"
+      }
+    },
+    {
+      "id": "hyourin-club",
+      "name": "冰铃·古籍部推理",
+      "version": "1.0.0",
+      "summary": "原创校园日常推理内容包：学园谜题、观察与询问、限时推理。推理靠脑力，骰子只决定信息获取。启用后创建游戏即可选择本世界与规则。",
+      "plugin_type": "content-pack",
+      "installable": true,
+      "status": "approved",
+      "risk_level": "declarative",
+      "update_policy": "automatic",
+      "repository_url": "https://github.com/EOEOY/hyourin-club",
+      "archive_url": "https://github.com/EOEOY/hyourin-club/archive/2d9cff4b7133b15ea2d45c8607440722f7a27334.zip",
+      "release_tag": "v1.0.0",
+      "release_url": "https://github.com/EOEOY/hyourin-club/releases/tag/v1.0.0",
+      "branch": "main",
+      "author": "EOEOY",
+      "stars": 0,
+      "trust_level": "community",
+      "tags": [],
+      "permissions": [
+        "content.import",
+        "content.read",
+        "plugin.config"
+      ],
+      "approved_permissions": [
+        "content.import",
+        "content.read",
+        "plugin.config"
+      ],
+      "capabilities": [
+        "content.character-template",
+        "content.rule",
+        "content.world"
+      ],
+      "latest": {
+        "version": "1.0.0",
+        "release_tag": "v1.0.0",
+        "release_url": "https://github.com/EOEOY/hyourin-club/releases/tag/v1.0.0",
+        "commit_sha": "2d9cff4b7133b15ea2d45c8607440722f7a27334",
+        "published_at": "2026-12-29T15:15:37Z",
+        "requires_approval": false
+      },
+      "commit_sha": "2d9cff4b7133b15ea2d45c8607440722f7a27334",
+      "approved_release_tag": "v1.0.0",
+      "approved_commit": "2d9cff4b7133b15ea2d45c8607440722f7a27334",
+      "approved_archive_url": "https://github.com/EOEOY/hyourin-club/archive/2d9cff4b7133b15ea2d45c8607440722f7a27334.zip",
+      "approved_artifact_sha256": "0ee9184ae5db4580c6b0c5041fbd7c8d7b81fbf518113366ed0f6d208afaee0a",
+      "docs": "README_CN.md",
+      "homepage": "https://github.com/EOEOY/hyourin-club",
+      "content_profile": "content-pack",
+      "content_delivery_mode": "legacy_autoimport",
+      "ruleset_targets": [
+        "hyourin_rule"
+      ],
+      "ruleset_declared": true,
+      "system_agnostic": false,
+      "adventure_count": 0,
+      "automation_level": "",
+      "languages": [
+        "zh-CN"
+      ],
+      "min_app_version": "2.5.0",
+      "artifact": {
+        "distribution": "approved-archive",
+        "url": "https://github.com/EOEOY/hyourin-club/archive/2d9cff4b7133b15ea2d45c8607440722f7a27334.zip",
+        "sha256": "0ee9184ae5db4580c6b0c5041fbd7c8d7b81fbf518113366ed0f6d208afaee0a"
       }
     },
     {
