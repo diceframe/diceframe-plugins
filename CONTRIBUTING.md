@@ -9,7 +9,7 @@
 - `plugin.json`
 - `README_CN.md` 或 `README.md`
 - `LICENSE`、`LICENSE.md` 或 `LICENSE.txt`
-- `config.schema.json`（如果 `plugin.json.config_schema` 声明了它）
+- `config.schema.json`（默认读取根目录该文件，也可由 `plugin.json.config_schema` 指定相对路径）
 
 插件必须先创建至少一个非草稿、非预发布的 GitHub Release。Release 指向的版本中，`plugin.json.version` 必须使用三段式版本号，例如 `1.0.0`。
 
@@ -43,22 +43,34 @@
 2. 提交代码并创建新的 Git tag。
 3. 创建非草稿、非预发布的 GitHub Release。
 
-声明型插件在权限和运行方式不变时，用户打开插件商店时会自动检查并更新。进程型插件（包括 `ruleset-runtime`）只通知用户。增加权限、从声明型改为进程型、转移仓库或更换插件 ID 时，必须重新提交审核。
+声明型插件在权限、贡献风险与运行方式不变时，用户打开插件商店会检查并提示新版本，由用户确认后安装；完整样式表主题、沙箱机制包（`sandbox`）与进程型插件（含 `ruleset-runtime`）始终使用 `notify` 策略只通知用户。**索引同步、用户安装、用户启用是三个独立动作**：同步仅刷新索引元数据，客户端安装需用户确认，沙箱机制插件安装后仍保持停用并需用户显式确认启用。增加权限、新增机制贡献、风险等级或运行方式变化、转移仓库或更换插件 ID 时，会进入 `approval-required` 暂停更新并保留原批准工件，必须重新审核。
 
 
 ## 自动检查范围
 
-自动检查会验证：
+自动检查分为两层，并与人工实机审核明确区分：
 
-- GitHub 仓库公开、未归档，URL 与插件声明一致。
-- 最新 Release、tag、固定 commit 和 `plugin.json` 可读取。
-- 插件 ID、版本、类型、权限和必填字段合法。
-- README、LICENSE 和配置 Schema 存在。
-- 文件数量、总体积不超过安装限制。
-- 没有 `.env`、私钥、凭据 JSON 等明显秘密文件。
-- ID 和仓库没有重复收录。
+1. **索引清单与仓库结构检查**：
+   - GitHub 仓库公开、未归档，URL 与插件声明一致；
+   - 最新 Release、tag、固定 commit 和 `plugin.json` 可读取；
+   - 插件 ID、版本、类型、权限、显式贡献（`declared_contributions`）和必填字段合法；
+   - README、LICENSE 和配置 Schema 存在（沙箱机制包不得在配置 Schema 中将 `enabled.default` 设为 `true`）；
+   - 文件数量、总体积不超过安装限制，且无 `.env`、私钥、凭据 JSON 等明显秘密文件；
+   - ID 和仓库没有重复收录。
+2. **隔离内容包校验**（适用于 `content-pack` 及含显式贡献的包）：
+   - 下载与待批准版本相同的提交归档并计算 SHA-256；
+   - 在隔离目录中使用固定到受信任提交的主仓 `scripts/validate_content_module.py` 校验该归档；
+   - 作者仓库中的 GitHub Actions 工作流只作参考，自动检查**绝不执行**投稿者的入口、构建脚本或工作流。
 
-自动检查不会执行插件入口代码，也不能证明代码没有恶意行为。
+自动检查不能证明代码没有恶意行为，也不替代维护者在目标正式版客户端上的实机安装与渲染核验。
+
+## 显式贡献与沙箱机制包（`declared_contributions`）
+
+`content-pack` 可通过 `declared_contributions` 声明以下扩展能力：
+
+- `content`（自定义只读内容类型）：校验目录、字段、ID 与引用，属于只读静态数据，不得宣称已具备自动结算能力。
+- `views`（声明式静态视图）：校验模板、绑定、可见性与本地化；必须显式声明 `min_app_version` 且不低于 `5.1.0`（`v5.0.8` 仍将 `views` 视作 `declared_only`）。
+- `mechanics`（WASM 沙箱机制）：风险等级为 `sandbox`，更新策略为 `notify`；必须在 `permissions` 中显式声明 `mechanics.execute`，不得为通过检查而删减权限；必须显式声明 `min_app_version >= 5.1.0`；`config.schema.json` 不得把 `enabled.default` 设为自动启用；且需等待目标正式版支持沙箱执行后再开放收录。
 
 ## 主题插件
 
@@ -70,9 +82,10 @@
 
 ## 风险与更新等级
 
-- `declarative`：无进程入口的内容包、音色预设和 v2 token 主题；权限不扩大时，打开商店会检查新版本，并在用户确认后更新。携带完整样式表的 v3 主题同样是无进程声明型，但更新策略为 `notify`，只提示不自动应用。
-- `unrestricted-process`：包含进程入口；以用户权限运行，只提示更新。
+- `declarative`：无进程入口的内容包（含自定义 `content` 与静态 `views` 贡献）、音色预设和 v2 token 主题；权限与风险不变时，更新策略为 `automatic`（打开商店检查并提示新版本，由用户确认后安装）。携带完整样式表的 v3 主题同样是无进程声明型，但更新策略为 `notify`，只提示新版本，由用户确认后安装。
+- `sandbox`：含 WASM `mechanics` 贡献的内容包；必须声明 `mechanics.execute`，更新策略为 `notify`，安装后默认停用，启用需用户显式确认。
+- `unrestricted-process`：包含进程入口（含 `ruleset-runtime`、工具、频道适配器等）；以当前操作系统用户权限运行，只提示更新。
 - `bundled`：由 DiceFrame 组织维护并随主程序发布。
-- `approval-required`：新版本扩大权限或改变运行方式，暂停安装与更新。
+- `approval-required`：新版本扩大权限、新增机制贡献或改变风险等级/运行方式，暂停安装与更新并保留原批准工件，待重新审核。
 
 收录表示插件符合索引规则，不构成安全保证或功能质量保证。

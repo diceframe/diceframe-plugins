@@ -8,6 +8,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # 固定到目标 DiceFrame 正式版发布标签，避免跟随主仓默认分支 main 引入
+  # 尚未在正式版客户端落地的能力（例如 v5.0.8 尚不支持 views 渲染与 WASM mechanics）。
+  # 当你的包需要更高正式版能力（并已在 plugin.json.min_app_version 中声明）时，同步升级此标签。
+  DICEFRAME_CORE_REF: v5.0.8
+
 concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
@@ -33,33 +39,38 @@ jobs:
           print(f"tag=v{manifest['version']}")
           PY
 
-      - name: Validate with the trusted core
+      - name: Validate with the pinned DiceFrame release tag
+        env:
+          PLUGIN_ID: ${{ steps.meta.outputs.id }}
         run: |
-          git clone --depth 1 https://github.com/diceframe/diceframe .validation-core
+          git clone --depth 1 --branch "$DICEFRAME_CORE_REF" https://github.com/diceframe/diceframe .validation-core
           python -m pip install -q -r .validation-core/requirements.txt
           # 校验器要求目录名与 plugin id 一致，这里复制一份再跑
           mkdir -p "$RUNNER_TEMP/build"
-          cp -r . "$RUNNER_TEMP/build/${{ steps.meta.outputs.id }}"
-          rm -rf "$RUNNER_TEMP/build/${{ steps.meta.outputs.id }}/.git" \
-                 "$RUNNER_TEMP/build/${{ steps.meta.outputs.id }}/.validation-core"
+          cp -r . "$RUNNER_TEMP/build/$PLUGIN_ID"
+          rm -rf "$RUNNER_TEMP/build/$PLUGIN_ID/.git" \
+                 "$RUNNER_TEMP/build/$PLUGIN_ID/.validation-core"
           python .validation-core/scripts/validate_content_module.py \
-            "$RUNNER_TEMP/build/${{ steps.meta.outputs.id }}" --json
+            "$RUNNER_TEMP/build/$PLUGIN_ID" --json
 
       - name: Build .dfplugin
+        env:
+          PLUGIN_ID: ${{ steps.meta.outputs.id }}
         run: |
           python .validation-core/scripts/package_plugin.py \
-            "$RUNNER_TEMP/build/${{ steps.meta.outputs.id }}" \
+            "$RUNNER_TEMP/build/$PLUGIN_ID" \
             -o "$PWD/dist" --overwrite
 
       - name: Create the release when the version is new
         env:
           GH_TOKEN: ${{ github.token }}
+          PLUGIN_ID: ${{ steps.meta.outputs.id }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
-          tag="${{ steps.meta.outputs.tag }}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; nothing to do."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; nothing to do."
             exit 0
           fi
-          gh release create "$tag" dist/*.dfplugin \
-            --title "$tag" \
-            --notes "Content pack ${{ steps.meta.outputs.id }} $tag"
+          gh release create "$RELEASE_TAG" dist/*.dfplugin \
+            --title "$RELEASE_TAG" \
+            --notes "Content pack $PLUGIN_ID $RELEASE_TAG"

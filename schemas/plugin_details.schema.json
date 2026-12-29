@@ -35,15 +35,60 @@
         "additionalProperties": false
       },
       "distribution": {"enum": ["repository", "bundled"]},
-      "risk_level": {"enum": ["declarative", "unrestricted-process", "bundled", "unknown"]},
+      "risk_level": {"enum": ["declarative", "sandbox", "unrestricted-process", "bundled", "unknown"]},
       "update_policy": {"enum": ["automatic", "notify", "application", "approval-required", "blocked"]},
       "trust_level": {"enum": ["official", "community"]},
       "installable": {"type": "boolean"},
       "verification_error": {"type": "string"},
       "min_app_version": {"type": "string", "description": "第一个支持该插件能力的 DiceFrame 版本，例如 3.5.0"},
       "approved_permissions": {"type": "array", "items": {"type": "string"}},
+      "approved_contribution_kinds": {
+        "type": "array",
+        "items": {"enum": ["content", "views", "mechanics"]},
+        "description": "维护者已批准的显式贡献类型基线"
+      },
+      "approved_mechanics": {
+        "type": "array",
+        "description": "维护者已批准的 WASM 机制贡献指纹基线",
+        "items": {
+          "type": "object",
+          "required": ["id", "entry", "sha256", "api_version", "hooks", "capabilities"],
+          "properties": {
+            "id": {"type": "string"},
+            "entry": {"type": "string"},
+            "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+            "api_version": {"type": "integer", "minimum": 1},
+            "hooks": {"type": "array", "items": {"type": "string"}},
+            "capabilities": {"type": "array", "items": {"type": "string"}}
+          },
+          "additionalProperties": false
+        }
+      },
       "permissions": {"type": "array", "items": {"type": "string"}},
       "capabilities": {"type": "array", "items": {"type": "string"}},
+      "contribution_kinds": {
+        "type": "array",
+        "items": {"enum": ["content", "views", "mechanics"]},
+        "description": "manifest.declared_contributions 中声明的显式贡献类型"
+      },
+      "declared_contributions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "kind", "trust_tier"],
+          "properties": {
+            "id": {"type": "string"},
+            "kind": {"enum": ["content", "views", "mechanics"]},
+            "trust_tier": {"enum": ["static", "sandbox"]},
+            "entry": {"type": "string"},
+            "hooks": {"type": "array", "items": {"type": "string"}},
+            "view_count": {"type": "integer", "minimum": 0},
+            "content_kind": {"type": "string"},
+            "directory": {"type": "string"}
+          },
+          "additionalProperties": false
+        }
+      },
       "approved_release_tag": {"type": "string"},
       "approved_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
       "approved_archive_url": {"type": "string", "format": "uri"},
@@ -69,6 +114,18 @@
           "system_agnostic": {"type": "boolean"},
           "adventure_packages": {"type": "array", "items": {"type": "string"}},
           "ruleset_catalogs": {"type": "array", "items": {"type": "string"}},
+          "declared_contributions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "contribution_id"],
+              "properties": {
+                "kind": {"enum": ["content", "views", "mechanics"]},
+                "contribution_id": {"type": "string"}
+              },
+              "additionalProperties": true
+            }
+          },
           "ruleset_runtime": {
             "type": "object",
             "required": ["runtime_id"],

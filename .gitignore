@@ -10,5 +10,6 @@ __pycache__/
 *.py[cod]
 dist/
 .validation-core/
+.trusted-core/
 *.log
 .DS_Store

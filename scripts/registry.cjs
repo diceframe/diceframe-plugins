@@ -19,16 +19,82 @@ const INSTALLABLE_TYPES = new Set([
 ]);
 const ALLOWED_PERMISSIONS = new Set([
   "process.spawn", "network.client", "diceframe.http", "plugin.config",
-  "plugin.secrets", "plugin.data", "content.read", "content.import",
+  "plugin.secrets", "ai.providers", "plugin.data", "content.read", "content.import",
   "theme.tokens", "theme.style", "map.assets", "voice.assets", "tool.execute", "ruleset.execute",
-  "bot.extend", "tunnel.publish",
+  "bot.extend", "tunnel.publish", "mechanics.execute",
 ]);
 const MAP_CONTRIBUTION_FIELDS = new Set([
   "map_definitions", "map_locations", "map_icons", "map_backgrounds",
 ]);
 const LISTING_STATUSES = new Set(["approved", "paused", "withdrawn"]);
+const APPROVED_RISK_LEVELS = new Set(["declarative", "sandbox", "unrestricted-process", "bundled"]);
 // 首个完整支持 theme.style + copy/layout 的正式核心版本。发布负责人核定后调整。
 const MIN_THEME_STYLE_VERSION = "4.0.0";
+// 首个支持显式 views / mechanics 贡献的核心版本（v5.0.8 仍将 views 视作 declared_only 且不执行 WASM）。
+const MIN_EXPLICIT_CONTRIBUTION_APP_VERSION = "5.1.0";
+
+const TRUSTED_PROCESS_TYPES = new Set([
+  "tool", "provider", "bot-extension", "channel-adapter", "ruleset-runtime",
+]);
+const EXPLICIT_CONTENT_PACK_KINDS = new Set(["content", "views", "mechanics"]);
+const CONTRIBUTION_ID_RE = /^[a-z][a-z0-9_-]{1,63}$/;
+const RESERVED_CONTRIBUTION_ID_PREFIX = "legacy-";
+const NEAR_MISS_MANIFEST_KEYS = new Set([
+  "contributions", "contribution", "declared_contribution", "mechanics", "views",
+]);
+
+const MECHANICS_CONTRIBUTION_FIELDS = new Set([
+  "kind", "contribution_id", "entry", "sha256", "api_version",
+  "hooks", "capabilities", "state_schema_version", "limits",
+]);
+const MECHANICS_HOOKS = new Set(["derive", "available_actions", "resolve", "on_event"]);
+const MECHANICS_CAPABILITIES = new Set(["rng", "state"]);
+const MECHANICS_LIMIT_FIELDS = new Set(["fuel_per_call", "timeout_ms"]);
+const MECHANICS_SHA256_RE = /^sha256:[0-9a-f]{64}$/;
+const MECHANICS_FUEL_MIN = 10000;
+const MECHANICS_FUEL_MAX = 10000000;
+const MECHANICS_TIMEOUT_MIN = 10;
+const MECHANICS_TIMEOUT_MAX = 250;
+
+const VIEWS_CONTRIBUTION_FIELDS = new Set(["kind", "contribution_id", "templates", "views"]);
+const VIEW_BINDING_FIELDS = new Set(["view_id", "surface", "target", "template", "visibility", "order"]);
+const VIEW_TARGET_FIELDS = new Set(["kind"]);
+const VIEW_SURFACES = new Set([
+  "character_sheet_block", "item_card", "spell_card", "monster_card",
+  "action_bar", "ledger_card", "choice_dialog", "compendium_entry",
+]);
+const VIEW_COMPONENTS = new Set([
+  "text", "rich_text", "number", "meter", "list", "table",
+  "card", "badge", "button", "select", "dice_roll",
+]);
+const VIEW_VISIBILITIES = new Set(["player", "gm", "owner"]);
+const VIEW_ID_RE = /^[a-z][a-z0-9_.-]{1,63}$/;
+const TEMPLATE_ID_RE = /^[a-z][a-z0-9_-]{1,63}$/;
+const MAX_VIEW_TEMPLATES = 32;
+const MAX_VIEW_BINDINGS = 64;
+const MIN_VIEW_ORDER = -100;
+const MAX_VIEW_ORDER = 100;
+
+const BUILTIN_CONTENT_KINDS = new Set([
+  "scene", "npc", "map_location", "encounter_catalog",
+  "world", "lorebook", "adventure", "character_template", "rule", "class",
+  "monster", "npc_statblock", "item", "spell", "class_extension",
+  "feature", "hazard", "trap", "encounter_profile", "reward", "event_table",
+  "portrait_asset", "scene_image_asset", "standing_portrait",
+]);
+const CONTENT_CONTRIBUTION_FIELDS = new Set([
+  "kind", "contribution_id", "content_kind", "schema_version", "record_id_field",
+  "keys", "required_keys", "enums", "ref_fields", "directory",
+]);
+const CUSTOM_KIND_NAME_RE = /^[a-z][a-z0-9_]{1,47}$/;
+const RESERVED_CUSTOM_KIND_NAMES = new Set(["base", "overrides"]);
+const RECORD_KEY_RE = /^[a-z][a-z0-9_]{0,63}$/;
+const RESERVED_RECORD_KEYS = new Set(["base", "overrides", "kind"]);
+const MAX_CONTENT_KEYS = 64;
+const MAX_CONTENT_ENUM_VALUES = 32;
+const MAX_CONTENT_ENUM_VALUE_CHARS = 64;
+const MAX_CONTENT_REF_FIELDS = 8;
+const BAD_PATH_SEGMENT_RE = /[<>:"|?*\x00-\x1f]/;
 
 // Keep the registry-side manifest guard aligned with DiceFrame's
 // src/plugin_host/requirements.py and RulesetCapabilities contract. A runtime
@@ -233,6 +299,385 @@ function validateRulesetRuntimeDeclaration(manifest) {
   };
 }
 
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function strictString(value) {
+  return typeof value === "string" && value.length > 0 && value === value.trim() ? value : "";
+}
+
+function normalizeSafeRelativePath(raw, options = {}) {
+  if (typeof raw !== "string" || !raw.trim() || raw !== raw.trim()) return "";
+  const normalized = raw.replace(/\\/g, "/");
+  if (normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized)) return "";
+  if (options.suffix && !normalized.toLowerCase().endsWith(options.suffix)) return "";
+  const parts = normalized.split("/");
+  for (const part of parts) {
+    if (!part || part === "." || part === "..") return "";
+    if (BAD_PATH_SEGMENT_RE.test(part)) return "";
+    if (part !== part.replace(/[ .]+$/, "") || part.startsWith(" ")) return "";
+  }
+  return parts.join("/");
+}
+
+function declaredTrustTier(manifest) {
+  if (!isPlainObject(manifest)) return "static";
+  if (Array.isArray(manifest.entrypoint) && manifest.entrypoint.length > 0) return "trusted-process";
+  if (TRUSTED_PROCESS_TYPES.has(String(manifest.plugin_type || "").trim())) return "trusted-process";
+  let tier = "static";
+  if (Array.isArray(manifest.declared_contributions)) {
+    for (const entry of manifest.declared_contributions) {
+      if (!isPlainObject(entry) || typeof entry.kind !== "string") continue;
+      const kind = entry.kind.trim();
+      if (TRUSTED_PROCESS_TYPES.has(kind)) return "trusted-process";
+      if (kind === "mechanics") tier = "sandbox";
+    }
+  }
+  return tier;
+}
+
+function declaredContributionKinds(manifest) {
+  if (!isPlainObject(manifest) || !Array.isArray(manifest.declared_contributions)) return [];
+  const kinds = new Set();
+  for (const entry of manifest.declared_contributions) {
+    if (isPlainObject(entry) && typeof entry.kind === "string" && entry.kind.trim()) {
+      kinds.add(entry.kind.trim());
+    }
+  }
+  return [...kinds].sort();
+}
+
+function mechanicsFingerprints(manifest) {
+  if (!isPlainObject(manifest) || !Array.isArray(manifest.declared_contributions)) return [];
+  const items = [];
+  for (const entry of manifest.declared_contributions) {
+    if (!isPlainObject(entry) || typeof entry.kind !== "string" || entry.kind.trim() !== "mechanics") continue;
+    const id = typeof entry.contribution_id === "string" ? entry.contribution_id.trim() : "";
+    const entryPath = typeof entry.entry === "string" ? entry.entry.trim().replace(/\\/g, "/") : "";
+    const sha256 = typeof entry.sha256 === "string" ? entry.sha256.trim() : "";
+    const hooks = Array.isArray(entry.hooks) ? [...new Set(entry.hooks.map(item => String(item)))].sort() : [];
+    const capabilities = Array.isArray(entry.capabilities) ? [...new Set(entry.capabilities.map(item => String(item)))].sort() : [];
+    items.push({
+      id,
+      entry: entryPath,
+      sha256,
+      api_version: Number.isInteger(entry.api_version) ? entry.api_version : 0,
+      hooks,
+      capabilities,
+    });
+  }
+  return items.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function mechanicsFingerprintChanged(approved, current) {
+  if (!Array.isArray(current) || !current.length) return false;
+  if (!Array.isArray(approved) || approved.length !== current.length) return true;
+  const normalize = list => list
+    .map(item => ({
+      id: String(item && item.id || ""),
+      entry: String(item && item.entry || ""),
+      sha256: String(item && item.sha256 || ""),
+      api_version: Number(item && item.api_version || 0),
+      hooks: Array.isArray(item && item.hooks) ? [...item.hooks].map(String).sort() : [],
+      capabilities: Array.isArray(item && item.capabilities) ? [...item.capabilities].map(String).sort() : [],
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return JSON.stringify(normalize(approved)) !== JSON.stringify(normalize(current));
+}
+
+function summarizeDeclaredContributions(manifest) {
+  if (!isPlainObject(manifest) || !Array.isArray(manifest.declared_contributions)) return [];
+  const items = [];
+  for (const entry of manifest.declared_contributions) {
+    if (!isPlainObject(entry)) continue;
+    const kind = typeof entry.kind === "string" ? entry.kind.trim() : "";
+    const id = typeof entry.contribution_id === "string" ? entry.contribution_id.trim() : "";
+    if (!kind || !id) continue;
+    const summary = {
+      id,
+      kind,
+      trust_tier: kind === "mechanics" ? "sandbox" : "static",
+    };
+    if (kind === "mechanics" && typeof entry.entry === "string") {
+      summary.entry = entry.entry.trim().replace(/\\/g, "/");
+      if (Array.isArray(entry.hooks)) summary.hooks = [...entry.hooks];
+    } else if (kind === "views" && Array.isArray(entry.views)) {
+      summary.view_count = entry.views.length;
+    } else if (kind === "content") {
+      if (typeof entry.content_kind === "string") summary.content_kind = entry.content_kind.trim();
+      if (typeof entry.directory === "string") summary.directory = entry.directory.trim().replace(/\\/g, "/");
+    }
+    items.push(summary);
+  }
+  return items;
+}
+
+function nearMissManifestKeys(manifest) {
+  if (!isPlainObject(manifest)) return [];
+  return Object.keys(manifest).filter(key => NEAR_MISS_MANIFEST_KEYS.has(key)).sort();
+}
+
+function validateMechanicsContribution(entry, id) {
+  const unknown = Object.keys(entry).filter(key => !MECHANICS_CONTRIBUTION_FIELDS.has(key));
+  if (unknown.length) throw new Error(`mechanics 贡献 (${id}) 含未知字段：${unknown[0]}`);
+  const entryPath = normalizeSafeRelativePath(entry.entry, { suffix: ".wasm" });
+  if (!entryPath) throw new Error(`mechanics 贡献 (${id}) 的 entry 必须是安全的相对 .wasm 路径`);
+  const digest = strictString(entry.sha256);
+  if (!MECHANICS_SHA256_RE.test(digest)) {
+    throw new Error(`mechanics 贡献 (${id}) 的 sha256 必须为 sha256:<64位小写hex> 格式`);
+  }
+  if (!Number.isInteger(entry.api_version) || entry.api_version !== 1) {
+    throw new Error(`mechanics 贡献 (${id}) 的 api_version 必须为 1`);
+  }
+  if (
+    !Array.isArray(entry.hooks)
+    || !entry.hooks.length
+    || entry.hooks.some(item => !strictString(item) || !MECHANICS_HOOKS.has(item))
+    || new Set(entry.hooks).size !== entry.hooks.length
+  ) {
+    throw new Error(`mechanics 贡献 (${id}) 的 hooks 必须是非空、无重复的已知 hook 列表`);
+  }
+  if (
+    !Array.isArray(entry.capabilities)
+    || entry.capabilities.some(item => !strictString(item) || !MECHANICS_CAPABILITIES.has(item))
+    || new Set(entry.capabilities).size !== entry.capabilities.length
+  ) {
+    throw new Error(`mechanics 贡献 (${id}) 的 capabilities 必须是无重复的已知能力列表（rng / state）`);
+  }
+  if (!Number.isInteger(entry.state_schema_version) || entry.state_schema_version < 1) {
+    throw new Error(`mechanics 贡献 (${id}) 的 state_schema_version 必须是正整数`);
+  }
+  if (entry.limits !== undefined) {
+    if (!isPlainObject(entry.limits)) throw new Error(`mechanics 贡献 (${id}) 的 limits 必须是对象`);
+    const unknownLimits = Object.keys(entry.limits).filter(key => !MECHANICS_LIMIT_FIELDS.has(key));
+    if (unknownLimits.length) throw new Error(`mechanics 贡献 (${id}) 的 limits 含未知字段：${unknownLimits[0]}`);
+    if (entry.limits.fuel_per_call !== undefined) {
+      const fuel = entry.limits.fuel_per_call;
+      if (!Number.isInteger(fuel) || fuel < MECHANICS_FUEL_MIN || fuel > MECHANICS_FUEL_MAX) {
+        throw new Error(`mechanics 贡献 (${id}) 的 limits.fuel_per_call 必须为 [${MECHANICS_FUEL_MIN}, ${MECHANICS_FUEL_MAX}] 内的整数`);
+      }
+    }
+    if (entry.limits.timeout_ms !== undefined) {
+      const timeout = entry.limits.timeout_ms;
+      if (!Number.isInteger(timeout) || timeout < MECHANICS_TIMEOUT_MIN || timeout > MECHANICS_TIMEOUT_MAX) {
+        throw new Error(`mechanics 贡献 (${id}) 的 limits.timeout_ms 必须为 [${MECHANICS_TIMEOUT_MIN}, ${MECHANICS_TIMEOUT_MAX}] 内的整数`);
+      }
+    }
+  }
+}
+
+function validViewTargetKind(rawKind, pluginId, declaredCustomKinds) {
+  const kind = strictString(rawKind);
+  if (!kind) return false;
+  if (BUILTIN_CONTENT_KINDS.has(kind)) return true;
+  if (kind.startsWith("pack:")) {
+    const parts = kind.split(":");
+    return parts.length === 3 && parts[0] === "pack" && Boolean(pluginId) && parts[1] === pluginId && declaredCustomKinds.has(parts[2]);
+  }
+  return false;
+}
+
+function validateViewsContribution(entry, id, pluginId, declaredCustomKinds) {
+  const unknown = Object.keys(entry).filter(key => !VIEWS_CONTRIBUTION_FIELDS.has(key));
+  if (unknown.length) throw new Error(`views 贡献 (${id}) 含未知字段：${unknown[0]}`);
+  if (!isPlainObject(entry.templates) || !Object.keys(entry.templates).length) {
+    throw new Error(`views 贡献 (${id}) 必须提供非空 templates 对象`);
+  }
+  const templateEntries = Object.entries(entry.templates);
+  if (templateEntries.length > MAX_VIEW_TEMPLATES) {
+    throw new Error(`views 贡献 (${id}) 的模板数超过上限 (${MAX_VIEW_TEMPLATES})`);
+  }
+  for (const [templateId, template] of templateEntries) {
+    if (!TEMPLATE_ID_RE.test(templateId)) {
+      throw new Error(`views 贡献 (${id}) 包含无效的模板 ID：${templateId}`);
+    }
+    if (!isPlainObject(template)) {
+      throw new Error(`views 贡献 (${id}) 的模板 ${templateId} 缺少有效 component 定义`);
+    }
+    const component = strictString(template.component);
+    if (!component || !VIEW_COMPONENTS.has(component)) {
+      throw new Error(`views 贡献 (${id}) 的模板 ${templateId} 缺少有效 component 定义：${template.component ?? "<missing>"}`);
+    }
+  }
+  if (!Array.isArray(entry.views) || !entry.views.length) {
+    throw new Error(`views 贡献 (${id}) 必须提供非空 views 绑定数组`);
+  }
+  if (entry.views.length > MAX_VIEW_BINDINGS) {
+    throw new Error(`views 贡献 (${id}) 的视图绑定数超过上限 (${MAX_VIEW_BINDINGS})`);
+  }
+  const seenViewIds = new Set();
+  for (const binding of entry.views) {
+    if (!isPlainObject(binding)) throw new Error(`views 贡献 (${id}) 的视图绑定项必须是对象`);
+    const unknownBinding = Object.keys(binding).filter(key => !VIEW_BINDING_FIELDS.has(key));
+    if (unknownBinding.length) throw new Error(`views 贡献 (${id}) 的视图绑定含未知字段：${unknownBinding[0]}`);
+    const viewId = strictString(binding.view_id);
+    if (!viewId || !VIEW_ID_RE.test(viewId)) throw new Error(`views 贡献 (${id}) 的视图绑定 view_id 无效：${binding.view_id ?? "<missing>"}`);
+    if (seenViewIds.has(viewId)) throw new Error(`views 贡献 (${id}) 含重复 view_id：${viewId}`);
+    seenViewIds.add(viewId);
+    const surface = strictString(binding.surface);
+    if (!surface || !VIEW_SURFACES.has(surface)) {
+      throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 的 surface 无效：${binding.surface ?? "<missing>"}`);
+    }
+    if (!isPlainObject(binding.target)) {
+      throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 缺少有效 target 对象`);
+    }
+    const unknownTarget = Object.keys(binding.target).filter(key => !VIEW_TARGET_FIELDS.has(key));
+    if (unknownTarget.length) {
+      throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 的 target 含未知字段：${unknownTarget[0]}`);
+    }
+    if (!validViewTargetKind(binding.target.kind, pluginId, declaredCustomKinds)) {
+      throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 的 target.kind 无效：${binding.target.kind ?? "<missing>"}`);
+    }
+    const templateName = strictString(binding.template);
+    if (!templateName || !(templateName in entry.templates)) {
+      throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 引用了未定义的模板：${binding.template || "<empty>"}`);
+    }
+    if (binding.visibility !== undefined) {
+      const visibility = strictString(binding.visibility);
+      if (!visibility || !VIEW_VISIBILITIES.has(visibility)) {
+        throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 的 visibility 无效：${binding.visibility}`);
+      }
+    }
+    if (binding.order !== undefined) {
+      if (!Number.isInteger(binding.order) || binding.order < MIN_VIEW_ORDER || binding.order > MAX_VIEW_ORDER) {
+        throw new Error(`views 贡献 (${id}) 的视图 ${viewId} 的 order 必须是 [${MIN_VIEW_ORDER}, ${MAX_VIEW_ORDER}] 内的整数`);
+      }
+    }
+  }
+}
+
+function validateContentContribution(entry, id, seenKinds, seenDirs) {
+  const unknown = Object.keys(entry).filter(key => !CONTENT_CONTRIBUTION_FIELDS.has(key));
+  if (unknown.length) throw new Error(`content 贡献 (${id}) 含未知字段：${unknown[0]}`);
+  const contentKind = strictString(entry.content_kind);
+  if (
+    !contentKind
+    || !CUSTOM_KIND_NAME_RE.test(contentKind)
+    || BUILTIN_CONTENT_KINDS.has(contentKind)
+    || RESERVED_CUSTOM_KIND_NAMES.has(contentKind)
+  ) {
+    throw new Error(`content 贡献 (${id}) 的 content_kind 无效或与内置类型冲突：${entry.content_kind ?? "<missing>"}`);
+  }
+  if (seenKinds.has(contentKind)) throw new Error(`content 贡献 (${id}) 重复声明了 content_kind：${contentKind}`);
+  seenKinds.add(contentKind);
+  const schemaVersion = entry.schema_version === undefined ? 1 : entry.schema_version;
+  if (!Number.isInteger(schemaVersion) || schemaVersion !== 1) {
+    throw new Error(`content 贡献 (${id}) 的 schema_version 必须为 1`);
+  }
+  if (!Array.isArray(entry.keys) || !entry.keys.length || entry.keys.length > MAX_CONTENT_KEYS) {
+    throw new Error(`content 贡献 (${id}) 的 keys 必须是 1-${MAX_CONTENT_KEYS} 项的字符串数组`);
+  }
+  const keySet = new Set();
+  for (const key of entry.keys) {
+    const cleanKey = strictString(key);
+    if (!cleanKey || !RECORD_KEY_RE.test(cleanKey) || RESERVED_RECORD_KEYS.has(cleanKey) || keySet.has(cleanKey)) {
+      throw new Error(`content 贡献 (${id}) 的 keys 包含无效、保留或重复键名：${key}`);
+    }
+    keySet.add(cleanKey);
+  }
+  if (!Array.isArray(entry.required_keys) || !entry.required_keys.length) {
+    throw new Error(`content 贡献 (${id}) 必须提供非空 required_keys 数组`);
+  }
+  const reqSet = new Set();
+  for (const key of entry.required_keys) {
+    const cleanKey = strictString(key);
+    if (!cleanKey || !keySet.has(cleanKey) || reqSet.has(cleanKey)) {
+      throw new Error(`content 贡献 (${id}) 的 required_keys 必须是 keys 中无重复的子集：${key}`);
+    }
+    reqSet.add(cleanKey);
+  }
+  const idField = strictString(entry.record_id_field);
+  if (!idField || !RECORD_KEY_RE.test(idField) || RESERVED_RECORD_KEYS.has(idField) || !keySet.has(idField) || !reqSet.has(idField)) {
+    throw new Error(`content 贡献 (${id}) 的 record_id_field 必须同时出现在 keys 与 required_keys 中`);
+  }
+  if (entry.enums !== undefined) {
+    if (!isPlainObject(entry.enums)) throw new Error(`content 贡献 (${id}) 的 enums 必须是对象`);
+    for (const [enumKey, values] of Object.entries(entry.enums)) {
+      if (!keySet.has(enumKey)) throw new Error(`content 贡献 (${id}) 的 enums 键未在 keys 中声明：${enumKey}`);
+      if (
+        !Array.isArray(values)
+        || !values.length
+        || values.length > MAX_CONTENT_ENUM_VALUES
+        || new Set(values).size !== values.length
+        || values.some(item => !strictString(item) || item.length > MAX_CONTENT_ENUM_VALUE_CHARS)
+      ) {
+        throw new Error(`content 贡献 (${id}) 的 enums.${enumKey} 必须是 1-${MAX_CONTENT_ENUM_VALUES} 项无重复非空短字符串数组`);
+      }
+    }
+  }
+  if (entry.ref_fields !== undefined) {
+    if (
+      !Array.isArray(entry.ref_fields)
+      || entry.ref_fields.length > MAX_CONTENT_REF_FIELDS
+      || new Set(entry.ref_fields).size !== entry.ref_fields.length
+      || entry.ref_fields.some(item => !strictString(item) || !keySet.has(item))
+    ) {
+      throw new Error(`content 贡献 (${id}) 的 ref_fields 必须是最多 ${MAX_CONTENT_REF_FIELDS} 项且属于 keys 的无重复数组`);
+    }
+  }
+  const directory = normalizeSafeRelativePath(entry.directory);
+  if (!directory) throw new Error(`content 贡献 (${id}) 的 directory 必须是安全的相对目录路径`);
+  if (seenDirs.has(directory)) throw new Error(`content 贡献 (${id}) 重复声明了目录：${directory}`);
+  seenDirs.add(directory);
+}
+
+function validateDeclaredContributions(manifest) {
+  const raw = manifest.declared_contributions;
+  if (raw === undefined) return [];
+  if (manifest.plugin_type !== "content-pack") {
+    throw new Error(`declared_contributions 仅支持 plugin_type: content-pack（当前：${manifest.plugin_type}）`);
+  }
+  if (!Array.isArray(raw) || !raw.length || raw.some(item => !isPlainObject(item))) {
+    throw new Error("declared_contributions 必须是非空对象数组");
+  }
+  const pluginId = String(manifest.id || "");
+  const declaredCustomKinds = new Set();
+  for (const entry of raw) {
+    if (strictString(entry.kind) === "content") {
+      const ck = strictString(entry.content_kind);
+      if (ck) declaredCustomKinds.add(ck);
+    }
+  }
+  const seenIds = new Set();
+  const seenContentKinds = new Set();
+  const seenContentDirs = new Set();
+  for (const entry of raw) {
+    const kind = strictString(entry.kind);
+    if (!EXPLICIT_CONTENT_PACK_KINDS.has(kind)) {
+      throw new Error(`declared_contributions 包含不支持或含首尾空白的贡献类型：${entry.kind || "<missing>"}`);
+    }
+    const id = strictString(entry.contribution_id);
+    if (!CONTRIBUTION_ID_RE.test(id)) {
+      throw new Error(`declared_contributions 包含无效的 contribution_id：${entry.contribution_id || "<missing>"}`);
+    }
+    if (id.startsWith(RESERVED_CONTRIBUTION_ID_PREFIX)) {
+      throw new Error(`declared_contributions 不允许使用保留前缀 ${RESERVED_CONTRIBUTION_ID_PREFIX}：${id}`);
+    }
+    if (seenIds.has(id)) {
+      throw new Error(`declared_contributions 包含重复的 contribution_id：${id}`);
+    }
+    seenIds.add(id);
+    if (kind === "mechanics") {
+      validateMechanicsContribution(entry, id);
+    } else if (kind === "views") {
+      validateViewsContribution(entry, id, pluginId, declaredCustomKinds);
+    } else if (kind === "content") {
+      validateContentContribution(entry, id, seenContentKinds, seenContentDirs);
+    }
+  }
+  return summarizeDeclaredContributions(manifest);
+}
+
+function validateSandboxConfigSchema(schema) {
+  if (!isPlainObject(schema) || !isPlainObject(schema.properties)) return;
+  const enabled = schema.properties.enabled;
+  if (!isPlainObject(enabled)) return;
+  if (enabled.default !== undefined && enabled.default !== false) {
+    throw new Error("沙箱机制插件不得通过 config.schema.json 将 enabled.default 设为自动启用");
+  }
+}
+
 function validateDeclaredContentPaths(manifest, files) {
   const fileSet = new Set(files.map(item => String(item.path || "").replace(/\\/g, "/")));
   for (const fieldName of ["adventure_packages", "ruleset_catalogs"]) {
@@ -256,6 +701,24 @@ function validateDeclaredContentPaths(manifest, files) {
     }
     if (parents.size > 1) throw new Error(`${fieldName} 必须共享同一父目录`);
   }
+  if (Array.isArray(manifest.declared_contributions)) {
+    for (const entry of manifest.declared_contributions) {
+      if (!isPlainObject(entry)) continue;
+      const id = String(entry.contribution_id || "<unknown>");
+      if (entry.kind === "mechanics" && typeof entry.entry === "string") {
+        const entryPath = normalizeSafeRelativePath(entry.entry, { suffix: ".wasm" });
+        if (!entryPath || !fileSet.has(entryPath)) {
+          throw new Error(`mechanics 贡献 (${id}) 声明的入口文件不存在：${entry.entry}`);
+        }
+      } else if (entry.kind === "content" && typeof entry.directory === "string") {
+        const directory = normalizeSafeRelativePath(entry.directory);
+        const prefix = `${directory}/`;
+        if (!directory || !files.some(item => String(item.path || "").replace(/\\/g, "/").startsWith(prefix))) {
+          throw new Error(`content 贡献 (${id}) 声明的目录不存在：${entry.directory}`);
+        }
+      }
+    }
+  }
 }
 
 function classifyManifest(manifest) {
@@ -265,6 +728,13 @@ function classifyManifest(manifest) {
       riskLevel: "unrestricted-process",
       updatePolicy: "notify",
       summary: "包含可执行进程；以当前操作系统用户权限运行，更新只提醒，不静默安装",
+    };
+  }
+  if (declaredTrustTier(manifest) === "sandbox") {
+    return {
+      riskLevel: "sandbox",
+      updatePolicy: "notify",
+      summary: "包含沙箱 WASM 机制（mechanics）；安装后默认停用，启用需用户显式确认，更新只提醒，不静默安装",
     };
   }
   if (DECLARATIVE_TYPES.has(manifest.plugin_type)) {
@@ -304,23 +774,52 @@ function themeContributionDeclared(manifest) {
   return false;
 }
 
-function versionParts(value) {
-  return String(value || "").trim().replace(/^v/i, "").split("-")[0].split(".").map(part => {
+function parseSemver(value) {
+  const raw = String(value || "").trim().replace(/^v/i, "");
+  const dash = raw.indexOf("-");
+  const coreText = dash >= 0 ? raw.slice(0, dash) : raw;
+  const preText = dash >= 0 ? raw.slice(dash + 1) : "";
+  const core = coreText.split(".").map(part => {
     const parsed = Number.parseInt(part, 10);
     return Number.isFinite(parsed) ? parsed : 0;
   });
+  const prerelease = preText ? preText.split(".") : [];
+  return { core: [core[0] || 0, core[1] || 0, core[2] || 0], prerelease };
+}
+
+function compareSemver(leftRaw, rightRaw) {
+  const left = parseSemver(leftRaw);
+  const right = parseSemver(rightRaw);
+  for (let index = 0; index < 3; index += 1) {
+    if (left.core[index] !== right.core[index]) return left.core[index] > right.core[index] ? 1 : -1;
+  }
+  const lPre = left.prerelease;
+  const rPre = right.prerelease;
+  if (!lPre.length && !rPre.length) return 0;
+  if (!lPre.length) return 1;
+  if (!rPre.length) return -1;
+  const len = Math.max(lPre.length, rPre.length);
+  for (let i = 0; i < len; i += 1) {
+    if (i >= lPre.length) return -1;
+    if (i >= rPre.length) return 1;
+    const a = lPre[i];
+    const b = rPre[i];
+    const aNum = /^\d+$/.test(a);
+    const bNum = /^\d+$/.test(b);
+    if (aNum && bNum) {
+      const diff = Number.parseInt(a, 10) - Number.parseInt(b, 10);
+      if (diff !== 0) return diff > 0 ? 1 : -1;
+    } else if (aNum !== bNum) {
+      return aNum ? -1 : 1;
+    } else if (a !== b) {
+      return a > b ? 1 : -1;
+    }
+  }
+  return 0;
 }
 
 function versionAtLeast(value, minimum) {
-  const current = versionParts(value);
-  const floor = versionParts(minimum);
-  for (let index = 0; index < 3; index += 1) {
-    const left = current[index] || 0;
-    const right = floor[index] || 0;
-    if (left > right) return true;
-    if (left < right) return false;
-  }
-  return true;
+  return compareSemver(value, minimum) >= 0;
 }
 
 function validateManifest(manifest, expectedId, repositoryUrl) {
@@ -339,10 +838,20 @@ function validateManifest(manifest, expectedId, repositoryUrl) {
   validateContentManifestFields(manifest);
   validateRulesetRequirements(manifest);
   validateRulesetRuntimeDeclaration(manifest);
+  const declaredContributions = validateDeclaredContributions(manifest);
+  const contributionKinds = declaredContributionKinds(manifest);
+  const hasMechanics = contributionKinds.includes("mechanics");
+  const hasViews = contributionKinds.includes("views");
   const capabilities = cleanStringArray(manifest.capabilities, "capabilities");
   const permissions = cleanStringArray(manifest.permissions, "permissions");
   const unknown = permissions.filter(item => !ALLOWED_PERMISSIONS.has(item));
   if (unknown.length) throw new Error(`plugin.json 包含未知权限：${unknown.join(", ")}`);
+  if (hasMechanics && !permissions.includes("mechanics.execute")) {
+    throw new Error("声明 mechanics 贡献的插件必须在 permissions 中显式声明 mechanics.execute");
+  }
+  if (permissions.includes("mechanics.execute") && !hasMechanics) {
+    throw new Error("mechanics.execute 权限仅适用于声明了 mechanics 贡献的 content-pack");
+  }
   if (permissions.includes("theme.style")) {
     if (manifest.plugin_type !== "theme") {
       throw new Error("theme.style 仅适用于 plugin_type: theme 的插件");
@@ -359,8 +868,20 @@ function validateManifest(manifest, expectedId, repositoryUrl) {
     if (!themeContributionDeclared(manifest)) {
       throw new Error("声明 theme.style 的主题插件必须在 contributes.theme 中提供主题描述文件");
     }
-  } else if (manifest.min_app_version !== undefined && !SEMVER_RE.test(String(manifest.min_app_version))) {
-    throw new Error("plugin.json.min_app_version 必须使用三段式版本号，例如 4.0.0");
+  } else if (hasMechanics || hasViews) {
+    if (typeof manifest.min_app_version !== "string" || !manifest.min_app_version.trim()) {
+      throw new Error(`声明 views 或 mechanics 贡献的插件必须声明字符串 min_app_version（不低于 ${MIN_EXPLICIT_CONTRIBUTION_APP_VERSION}）`);
+    }
+    if (!SEMVER_RE.test(manifest.min_app_version)) {
+      throw new Error("plugin.json.min_app_version 必须使用三段式版本号，例如 5.1.0");
+    }
+    if (!versionAtLeast(manifest.min_app_version, MIN_EXPLICIT_CONTRIBUTION_APP_VERSION)) {
+      throw new Error(`声明 views 或 mechanics 贡献的插件要求 min_app_version 不低于 ${MIN_EXPLICIT_CONTRIBUTION_APP_VERSION}（当前：${manifest.min_app_version}）`);
+    }
+  } else if (manifest.min_app_version !== undefined) {
+    if (typeof manifest.min_app_version !== "string" || !SEMVER_RE.test(manifest.min_app_version)) {
+      throw new Error("plugin.json.min_app_version 必须使用三段式版本号，例如 4.0.0");
+    }
   }
   const risk = classifyManifest(manifest);
   if (risk.updatePolicy === "blocked") throw new Error(risk.summary);
@@ -371,7 +892,15 @@ function validateManifest(manifest, expectedId, repositoryUrl) {
   if (repository && repository.toLowerCase() !== repositoryUrl.toLowerCase()) {
     throw new Error("plugin.json 中声明的仓库地址与投稿地址不一致");
   }
-  return { ...risk, capabilities, permissions };
+  return {
+    ...risk,
+    capabilities,
+    permissions,
+    contributionKinds,
+    declaredContributions,
+    mechanicsFingerprints: mechanicsFingerprints(manifest),
+    nearMissKeys: nearMissManifestKeys(manifest),
+  };
 }
 
 function addedPermissions(approved, current) {
@@ -403,6 +932,7 @@ function effectivePermissions(manifest, schema = {}) {
       ? manifest.contributes
       : {};
     if (Object.keys(contributes).some(key => MAP_CONTRIBUTION_FIELDS.has(key))) inferred.add("map.assets");
+    if (declaredContributionKinds(manifest).includes("mechanics")) inferred.add("mechanics.execute");
   } else if (manifest.plugin_type === "theme") {
     inferred.add("theme.tokens");
   } else if (manifest.plugin_type === "voice-pack") {
@@ -502,7 +1032,10 @@ async function loadReleaseSnapshot(repositoryUrl, expectedId, token) {
   const policy = validateManifest(manifest, expectedId, parsed.url);
 
   const tree = await githubApi(`/repos/${parsed.owner}/${parsed.repo}/git/trees/${commit.sha}?recursive=1`, { token });
-  const files = Array.isArray(tree.tree) ? tree.tree.filter(item => item.type === "blob") : [];
+  const rawTree = Array.isArray(tree.tree) ? tree.tree : [];
+  const symlinks = rawTree.filter(item => item.mode === "120000").map(item => String(item.path || ""));
+  if (symlinks.length) throw new Error(`仓库包含不允许的符号链接：${symlinks.slice(0, 5).join(", ")}`);
+  const files = rawTree.filter(item => item.type === "blob");
   if (tree.truncated) throw new Error("插件仓库文件树过大，无法完整审核");
   if (files.length > 2048) throw new Error("插件文件数量超过 2048 个");
   const totalBytes = files.reduce((sum, item) => sum + Number(item.size || 0), 0);
@@ -514,6 +1047,24 @@ async function loadReleaseSnapshot(repositoryUrl, expectedId, token) {
   if (suspicious.length) throw new Error(`仓库包含疑似秘密文件：${suspicious.slice(0, 5).join(", ")}`);
   validateDeclaredContentPaths(manifest, files);
 
+  if (policy.mechanicsFingerprints && policy.mechanicsFingerprints.length) {
+    const fileByPath = new Map(files.map(item => [String(item.path || "").replace(/\\/g, "/"), item]));
+    for (const mech of policy.mechanicsFingerprints) {
+      const blobEntry = fileByPath.get(mech.entry);
+      if (blobEntry && blobEntry.sha) {
+        const blob = await githubApi(`/repos/${parsed.owner}/${parsed.repo}/git/blobs/${encodeURIComponent(blobEntry.sha)}`, { token });
+        if (!blob || blob.encoding !== "base64" || typeof blob.content !== "string") {
+          throw new Error(`mechanics 贡献 (${mech.id}) 的入口文件无法读取：${mech.entry}`);
+        }
+        const bytes = Buffer.from(blob.content.replace(/\s+/g, ""), "base64");
+        const actualDigest = `sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`;
+        if (actualDigest !== mech.sha256) {
+          throw new Error(`mechanics 贡献 (${mech.id}) 的 sha256 与文件内容不匹配`);
+        }
+      }
+    }
+  }
+
   const configPath = String(manifest.config_schema || "config.schema.json").trim();
   let schema;
   try {
@@ -522,6 +1073,7 @@ async function loadReleaseSnapshot(repositoryUrl, expectedId, token) {
     throw new Error(`plugin.json 指向的配置文件无效：${configPath}；${error.message}`);
   }
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) throw new Error("配置 Schema 必须是 JSON 对象");
+  if (policy.riskLevel === "sandbox") validateSandboxConfigSchema(schema);
   policy.permissions = effectivePermissions(manifest, schema);
   const docsPath = String(manifest.docs || "").trim();
   const hasDocs = docsPath
@@ -571,8 +1123,29 @@ function warnUndeclaredRuleset(detail, warnings) {
 
 function detailFromSnapshot(entry, snapshot) {
   const added = addedPermissions(entry.approved_permissions, snapshot.permissions);
-  const riskChanged = entry.risk_level && entry.risk_level !== snapshot.riskLevel;
-  const approvalRequired = added.length > 0 || riskChanged;
+  const riskChanged = Boolean(entry.risk_level && entry.risk_level !== snapshot.riskLevel);
+  const policyTightened = entry.update_policy === "automatic" && snapshot.updatePolicy === "notify";
+  const contributionKinds = Array.isArray(snapshot.contributionKinds)
+    ? snapshot.contributionKinds
+    : declaredContributionKinds(snapshot.manifest);
+  const declaredContributions = Array.isArray(snapshot.declaredContributions)
+    ? snapshot.declaredContributions
+    : summarizeDeclaredContributions(snapshot.manifest);
+  const currentMechanics = Array.isArray(snapshot.mechanicsFingerprints)
+    ? snapshot.mechanicsFingerprints
+    : mechanicsFingerprints(snapshot.manifest);
+  const approvedKinds = Array.isArray(entry.approved_contribution_kinds)
+    ? entry.approved_contribution_kinds
+    : [];
+  const addedContributionKinds = contributionKinds.filter(kind => !approvedKinds.includes(kind));
+  const mechanicsUpdated = currentMechanics.length > 0 && mechanicsFingerprintChanged(entry.approved_mechanics, currentMechanics);
+  const approvalRequired = added.length > 0 || riskChanged || policyTightened || addedContributionKinds.length > 0 || mechanicsUpdated;
+  const approvalReasons = [];
+  if (added.length > 0) approvalReasons.push(`新增权限：${added.join(", ")}`);
+  if (riskChanged) approvalReasons.push(`风险等级变化：${entry.risk_level} -> ${snapshot.riskLevel}`);
+  if (policyTightened) approvalReasons.push(`更新策略收紧：${entry.update_policy} -> ${snapshot.updatePolicy}`);
+  if (addedContributionKinds.length > 0) approvalReasons.push(`新增贡献能力：${addedContributionKinds.join(", ")}`);
+  if (mechanicsUpdated) approvalReasons.push("WASM 机制贡献（entry / sha256 / hooks / capabilities）发生变化");
   const listingStatus = String(entry.listing_status || "approved");
   const listingBlocked = listingStatus !== "approved";
   return {
@@ -599,13 +1172,18 @@ function detailFromSnapshot(entry, snapshot) {
     },
     archive_url: `https://github.com/${snapshot.owner}/${snapshot.repo}/archive/${snapshot.commitSha}.zip`,
     distribution: "repository",
-    risk_level: snapshot.riskLevel,
+    // 待重审时保留已批准风险基线，避免与客户端按 approved_commit 计算的风险基线矛盾。
+    risk_level: approvalRequired && entry.risk_level ? entry.risk_level : snapshot.riskLevel,
     update_policy: approvalRequired ? "approval-required" : snapshot.updatePolicy,
     approved_permissions: entry.approved_permissions || [],
+    ...(entry.approved_contribution_kinds ? { approved_contribution_kinds: entry.approved_contribution_kinds } : {}),
+    ...(entry.approved_mechanics ? { approved_mechanics: entry.approved_mechanics } : {}),
     ...(entry.approved_release_tag ? { approved_release_tag: entry.approved_release_tag } : {}),
     ...(entry.approved_commit ? { approved_commit: entry.approved_commit } : {}),
     ...(entry.approved_archive_url ? { approved_archive_url: entry.approved_archive_url } : {}),
     ...(entry.approved_artifact_sha256 ? { approved_artifact_sha256: entry.approved_artifact_sha256 } : {}),
+    ...(contributionKinds.length ? { contribution_kinds: contributionKinds } : {}),
+    ...(declaredContributions.length ? { declared_contributions: declaredContributions } : {}),
     listing_status: listingStatus,
     ...(entry.listing_status_reason ? { listing_status_reason: entry.listing_status_reason } : {}),
     ...(entry.listing_status_at ? { listing_status_at: entry.listing_status_at } : {}),
@@ -616,7 +1194,7 @@ function detailFromSnapshot(entry, snapshot) {
     installable: !approvalRequired && !listingBlocked,
     verification_error: listingBlocked
       ? (listingStatus === "paused" ? `条目已暂停：${entry.listing_status_reason || "未提供原因"}` : `条目已撤回：${entry.listing_status_reason || "未提供原因"}`)
-      : (approvalRequired ? "新版本扩大了权限或改变了运行方式，需要重新审核" : ""),
+      : (approvalRequired ? `新版本暂停发布待重新审核（${approvalReasons.join("；")}）；批准工件未自动替换，当前冻结安装与更新` : ""),
     manifest: snapshot.manifest,
   };
 }
@@ -651,8 +1229,14 @@ async function generateDetails(entries, token) {
       const detail = detailFromSnapshot(entry, snapshot);
       details.push(detail);
       warnUndeclaredRuleset(detail, warnings);
+      if (Array.isArray(snapshot.nearMissKeys) && snapshot.nearMissKeys.length) {
+        warnings.push(`${detail.id}: manifest 含疑似拼写错误键（${snapshot.nearMissKeys.join(", ")}），如为显式贡献请使用 declared_contributions`);
+      }
+      if (detail.latest && detail.latest.requires_approval) {
+        warnings.push(`${detail.id}: ${detail.verification_error}`);
+      }
     } catch (error) {
-      warnings.push(`${entry.id}: ${error.message}`);
+      warnings.push(`${entry.id}: 同步失败：${error.message}`);
       details.push({
         id: entry.id,
         repository_url: entry.repository_url,
@@ -717,6 +1301,29 @@ function validateRegistry(entries, details) {
     if (distribution === "repository" && !["automatic", "notify"].includes(entry.update_policy)) {
       throw new Error(`${id} 的社区更新策略必须是 automatic 或 notify`);
     }
+    if (entry.risk_level !== undefined && !APPROVED_RISK_LEVELS.has(String(entry.risk_level))) {
+      throw new Error(`${id} 的 risk_level 无效：${entry.risk_level}`);
+    }
+    if (
+      distribution === "repository"
+      && (entry.risk_level === "sandbox" || entry.risk_level === "unrestricted-process")
+      && entry.update_policy !== "notify"
+    ) {
+      throw new Error(`${id} 的风险等级为 ${entry.risk_level}，更新策略必须为 notify`);
+    }
+    if (entry.approved_contribution_kinds !== undefined) {
+      cleanStringArray(entry.approved_contribution_kinds, `${id}.approved_contribution_kinds`).forEach(kind => {
+        if (!EXPLICIT_CONTENT_PACK_KINDS.has(kind)) throw new Error(`${id} 包含未知已批准贡献类型：${kind}`);
+      });
+    }
+    if (entry.approved_mechanics !== undefined) {
+      if (!Array.isArray(entry.approved_mechanics)) throw new Error(`${id}.approved_mechanics 必须是数组`);
+      for (const item of entry.approved_mechanics) {
+        if (!isPlainObject(item) || !CONTRIBUTION_ID_RE.test(String(item.id || "")) || !MECHANICS_SHA256_RE.test(String(item.sha256 || ""))) {
+          throw new Error(`${id}.approved_mechanics 条目无效`);
+        }
+      }
+    }
   }
   const detailIds = details.map(item => String(item && item.id || ""));
   if (new Set(detailIds).size !== detailIds.length) throw new Error("plugin_details.json 包含重复 ID");
@@ -731,6 +1338,11 @@ function validateRegistry(entries, details) {
         throw new Error(`${entry.id} 的 ${fieldName} 与 plugin_details.json 不一致`);
       }
     }
+    for (const jsonField of ["approved_contribution_kinds", "approved_mechanics"]) {
+      if (entry[jsonField] !== undefined && JSON.stringify(detail[jsonField]) !== JSON.stringify(entry[jsonField])) {
+        throw new Error(`${entry.id} 的 ${jsonField} 与 plugin_details.json 不一致`);
+      }
+    }
     const listingStatus = String(entry.listing_status || "approved");
     if (String(detail.listing_status || "approved") !== listingStatus) {
       throw new Error(`${entry.id} 的 listing_status 与 plugin_details.json 不一致`);
@@ -741,11 +1353,17 @@ function validateRegistry(entries, details) {
 
 module.exports = {
   ALLOWED_PERMISSIONS,
+  APPROVED_RISK_LEVELS,
+  EXPLICIT_CONTENT_PACK_KINDS,
   LICENSE_FILE_NAMES,
+  MIN_EXPLICIT_CONTRIBUTION_APP_VERSION,
   PLUGIN_ID_RE,
   SEMVER_RE,
   addedPermissions,
   classifyManifest,
+  compareSemver,
+  declaredContributionKinds,
+  declaredTrustTier,
   detailFromSnapshot,
   downloadFileSha256,
   effectivePermissions,
@@ -754,11 +1372,18 @@ module.exports = {
   generateDetails,
   githubApi,
   loadReleaseSnapshot,
+  mechanicsFingerprintChanged,
+  mechanicsFingerprints,
+  nearMissManifestKeys,
   normalizeRepositoryUrl,
   parseSubmission,
   readJson,
+  summarizeDeclaredContributions,
+  validateDeclaredContributions,
   validateManifest,
   validateRegistry,
+  validateSandboxConfigSchema,
+  versionAtLeast,
   LISTING_STATUSES,
   normalizeRulesetLabel,
   rulesetTargets,

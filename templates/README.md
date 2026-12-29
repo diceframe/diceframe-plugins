@@ -25,4 +25,6 @@ content/             你的数据文件
 - `plugin.json.id` 用短横线小写（如 `my-content-pack`），必须与提交 Issue 时填的 ID 一致
 - `version` 必须是三段式（`0.1.0`）；改版本号并推送，Action 才会建新的 Release
 - 校验器要求目录名与 `id` 一致，`publish.yml` 已经在临时目录里复制成 `<id>` 再校验
+- `publish.yml` 中的 `DICEFRAME_CORE_REF` 默认固定到当前正式版标签（而非主仓默认分支 `main`），以避免主仓开发中的新能力造成“本地/CI 通过但正式版客户端装不上”的版本漂移；若你的包依赖更新正式版的 `views` / `mechanics` 等能力，请同步更新 `DICEFRAME_CORE_REF` 与 `plugin.json.min_app_version`
+- 作者仓库中的 `publish.yml` 仅作发布前自检参考；提交到索引仓库后，机器人会在隔离环境使用受信任固定提交的主仓校验器重新校验同一提交归档，且不会执行作者工作流
 - 不要在本仓库里提 PR 添加自己的包——投稿走 Issue，作者保留源码仓库

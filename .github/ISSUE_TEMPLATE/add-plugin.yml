@@ -33,11 +33,13 @@ body:
           required: true
         - label: 仓库中没有 Token、Cookie、私钥、个人路径或运行数据
           required: true
-        - label: 我理解自动检查通过不代表 DiceFrame 对代码安全作出保证
+        - label: 已如实声明全部权限与能力（含 declared_contributions 与目标 min_app_version），未为绕过检查删减权限
+          required: true
+        - label: 我理解自动检查（清单与内容包校验）不执行代码，也不替代目标正式版客户端实机验证或安全保证
           required: true
   - type: textarea
     id: note
     attributes:
       label: 补充说明 / Additional information
-      description: 可选；说明外部依赖、网络访问或需要维护者注意的风险
+      description: 可选；说明目标最低 DiceFrame 正式版、显式贡献（content/views/mechanics）、外部依赖、网络访问或需要维护者注意的风险
 

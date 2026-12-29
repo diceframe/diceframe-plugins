@@ -1,6 +1,6 @@
 "use strict";
 
-const { rulesetTargets } = require("./registry.cjs");
+const { declaredContributionKinds, rulesetTargets } = require("./registry.cjs");
 
 function stringList(value) {
   return Array.isArray(value) ? [...new Set(value.map(item => String(item || "").trim()).filter(Boolean))] : [];
@@ -70,6 +70,8 @@ function buildCatalog(details) {
         languages: stringList(manifest.supported_locales),
         min_app_version: String(item.min_app_version || manifest.min_app_version || ""),
       };
+      const contributionKinds = stringList(item.contribution_kinds || declaredContributionKinds(manifest));
+      if (contributionKinds.length) entry.contribution_kinds = contributionKinds;
       if (item.listing_status_reason) entry.status_reason = String(item.listing_status_reason);
       if (item.listing_status_at) entry.status_at = String(item.listing_status_at);
       if (item.verification_error) entry.verification_error = String(item.verification_error);

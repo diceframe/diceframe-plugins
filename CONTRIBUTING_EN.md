@@ -9,7 +9,7 @@ A plugin must use its own public GitHub repository, with the plugin at the repos
 - `plugin.json`
 - `README_CN.md` or `README.md`
 - `LICENSE`, `LICENSE.md`, or `LICENSE.txt`
-- `config.schema.json` when referenced by `plugin.json.config_schema`
+- `config.schema.json` (read from the root by default, or at the relative path set in `plugin.json.config_schema`)
 
 Publish at least one non-draft, non-prerelease GitHub Release. The `plugin.json.version` at that Release must use a three-part version such as `1.0.0`.
 
@@ -43,22 +43,34 @@ For an ordinary update:
 2. Commit the code and create a Git tag.
 3. Publish a non-draft, non-prerelease GitHub Release.
 
-Declarative plugins are checked and prompted when the user opens the plugin store, and updates are installed only after user confirmation, while permissions and runtime remain unchanged. Process plugins, including `ruleset-runtime`, only notify users. Permission expansion, a change from declarative to process execution, repository transfer, or plugin ID change requires another review.
+Declarative plugins are checked and prompted when the user opens the plugin store, and updates are installed only after user confirmation, while permissions, contribution risk, and runtime remain unchanged. Full-stylesheet themes, sandboxed mechanics packs (`sandbox`), and process plugins (including `ruleset-runtime`) always use `notify`. **Index sync, user installation, and user enablement are three separate actions**: daily sync refreshes registry metadata only, installation requires user confirmation, and sandboxed mechanics packs remain disabled after install until the user explicitly confirms enabling them. Permission expansion, adding mechanics contributions, a risk-level or runtime change, repository transfer, or plugin ID change pauses updates as `approval-required` (preserving the previously approved artifact) and requires another review.
 
 
 ## Automated checks
 
-Automation verifies that:
+Automation runs two separate layers, both distinct from maintainer manual and target-client verification:
 
-- the GitHub repository is public, active, and consistent with the plugin declaration;
-- the latest Release, tag, fixed commit, and `plugin.json` are readable;
-- plugin ID, version, type, permissions, and required fields are valid;
-- documentation, license, and referenced configuration schema exist;
-- file count and total size remain within installer limits;
-- obvious secret files such as `.env`, private keys, and credential JSON files are absent;
-- the ID and repository are not already registered.
+1. **Registry manifest and repository checks**:
+   - the GitHub repository is public, active, and consistent with the plugin declaration;
+   - the latest Release, tag, fixed commit, and `plugin.json` are readable;
+   - plugin ID, version, type, permissions, explicit contributions (`declared_contributions`), and required fields are valid;
+   - documentation, license, and referenced configuration schema exist (sandboxed mechanics packs may not default `enabled` to `true` in `config.schema.json`);
+   - file count and total size remain within installer limits, and obvious secret files such as `.env`, private keys, and credential JSON files are absent;
+   - the ID and repository are not already registered.
+2. **Isolated content-package validation** (for `content-pack` and packages with explicit contributions):
+   - downloads the exact candidate commit archive and records its SHA-256;
+   - runs `scripts/validate_content_module.py` from a pinned trusted DiceFrame core commit inside an isolated directory;
+   - treats author-side GitHub Actions workflows as informational only and **never executes** the submitter's entrypoint, build scripts, or workflows.
 
-Automation never executes the plugin entrypoint and cannot prove that executable code is harmless.
+Automation cannot prove that executable or sandboxed code is harmless and never replaces target-release client verification.
+
+## Explicit contributions (`declared_contributions`) and sandboxed mechanics
+
+A `content-pack` may declare explicit contributions under `declared_contributions`:
+
+- `content` (custom read-only content kinds): validated for directories, keys, IDs, and references; read-only data must not claim automatic rule settlement.
+- `views` (declarative static views): validated for templates, bindings, visibility, and locales; must explicitly declare `min_app_version >= 5.1.0` (`v5.0.8` still treats `views` as `declared_only`).
+- `mechanics` (WASM sandboxed mechanics): classified as `sandbox` with update policy `notify`; must explicitly declare `mechanics.execute` in `permissions` (never strip permissions to pass checks); must explicitly declare `min_app_version >= 5.1.0`; must not set `enabled.default` to `true` in `config.schema.json`; listing opens only once a stable release supports sandbox execution.
 
 ## Theme plugins
 
@@ -70,10 +82,11 @@ Automation never executes the plugin entrypoint and cannot prove that executable
 
 ## Risk and update levels
 
-- `declarative`: a content pack, voice preset, or v2 token theme without a process entrypoint; checked and prompted when the store is opened, with updates installed only after user confirmation if permissions do not expand. A v3 full-stylesheet theme is still a declarative stop process-wise, but its update policy is `notify`: it announces new versions instead of applying them automatically.
-- `unrestricted-process`: launches a process with the current user's operating-system privileges; updates are notification-only.
+- `declarative`: a content pack (including custom `content` and static `views` contributions), voice preset, or v2 token theme without a process entrypoint; checked and prompted when the store is opened, with updates installed only after user confirmation if permissions and risk do not expand. A v3 full-stylesheet theme is still declarative without a process entrypoint, but its update policy is `notify`: it announces new versions instead of applying them automatically.
+- `sandbox`: a content pack with WASM `mechanics` contributions; must declare `mechanics.execute`, uses `notify`, and remains disabled after install until the user explicitly confirms enabling it.
+- `unrestricted-process`: launches a process (including `ruleset-runtime`, tools, and channel adapters) with the current user's operating-system privileges; updates are notification-only.
 - `bundled`: maintained by the DiceFrame organization and released with the application.
-- `approval-required`: a release expanded permissions or changed runtime behavior; installation and updates are paused.
+- `approval-required`: a release expanded permissions, added mechanics contributions, or changed risk/runtime behavior; installation and updates are paused while preserving the previously approved artifact.
 
 Registry inclusion means that the listing rules were satisfied. It is not a security or quality warranty.
 
