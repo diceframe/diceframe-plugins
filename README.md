@@ -8,6 +8,8 @@
 
 插件作者在 [Issues](https://github.com/diceframe/diceframe-plugins/issues/new/choose) 中选择"添加插件"，只需填写插件 ID 和公开仓库地址。
 
+内容包投稿前请先看[版本兼容说明](CONTRIBUTING.md#投稿前核对版本)。主仓 `main` 已支持的变体、定义补丁和规则运行时版本上限，当前索引仍会拒绝。
+
 内容包（世界、资料册、冒险模组）与其他插件一样需要自己的公开仓库：可以用 [`templates/content-pack/`](templates/content-pack) 起一个，里面已经带好 `plugin.json`、README、LICENSE 和自动建 Release 的 workflow。提供独立规则运行时的项目使用 [`templates/ruleset-runtime/`](templates/ruleset-runtime)；它是高风险外部进程，不会被当作 DiceFrame 第一方规则。
 
 机器人会读取最新 GitHub Release，分两层做自动检查：先校验 `plugin.json`、版本、仓库结构、显式贡献（`declared_contributions`）、权限声明、README、LICENSE 和明显的秘密文件；对内容包还会用固定到受信任提交的主仓校验器在隔离环境中校验同一提交归档。作者仓库自带的 workflow 只作参考，机器人不会执行投稿者入口或构建脚本。验证通过后，维护者人工核对并完成必要的实机验证后再决定是否收录：
@@ -36,7 +38,7 @@
 - 含 WASM 机制（`declared_contributions` 中的 `mechanics`）的内容包：风险等级为 `sandbox`，更新策略始终为 `notify`；必须显式声明 `mechanics.execute` 权限且不得将 `config.schema.json` 的 `enabled.default` 设为自动启用；安装后默认停用，启用需用户显式确认。
 - `ruleset-runtime`：通过 RuntimeProbe stdio 进程参与规则权威结算，风险等级为 `unrestricted-process`，始终只提醒更新；必须声明 `ruleset_runtime` 和 `ruleset.execute`。
 - 包含 Python、Node、EXE 或其他进程入口的插件：风险等级为 `unrestricted-process`，只提示新版本，不静默更新。
-- 新版本增加权限、新增机制或贡献能力升级、改变风险等级或运行方式、转移仓库或更换插件 ID：进入 `approval-required` 暂停更新并要求重新审核，不自动替换已批准工件。
+- 新版本增加权限、新增贡献类型、修改 WASM 入口或摘要、收紧更新策略、改变风险等级或运行方式、转移仓库或更换插件 ID：进入 `approval-required` 暂停更新并要求重新审核，不自动替换已批准工件。
 - 内置插件（如 QQ / NapCat）：随 DiceFrame 主程序发布，不从商店重复安装。
 
 索引仓库每天自动同步一次插件信息（北京时间约 11:17），用于生成静态目录。新目录条目包含维护者批准的 Release/commit/归档 SHA-256；DiceFrame 客户端对带批准身份的条目只下载并校验该确切工件，不会改查作者仓库的 latest。批准记录缺失、hash 不符、索引同步失败或条目已暂停时，安装会停止并保留旧索引/旧安装。

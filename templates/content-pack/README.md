@@ -24,24 +24,24 @@ content/               ← 你的世界 / 资料册 / 角色模板等数据
 3. 提交并推送 → 等 Action 变绿 → 它自动建 Release。之后去索引仓库提「添加插件」Issue，
    填 `plugin.json` 里的 `id` 和本仓库地址。
 
-## 声明适用规则（必须选一种）
+## 声明适用规则
 
 DiceFrame 的「在线内容包」按规则筛选，靠的是 manifest 里的声明。**运行时依赖**和
 **规则归属标签**是两件事，别写混：
 
 | 你的情况 | 写什么 | 后果 |
 |---|---|---|
-| 依赖某个**已注册**的规则运行时（D&D 2024 → `core:dnd2024`） | `"requires": { "rulesets": [{ "id": "core:dnd2024" }] }` | 客户端没有该运行时 → **装不上**（这是有意的硬依赖） |
-| 内容面向某个**还没有运行时**的系统（如 CoC 7 版） | `"compatible_rulesets": ["coc7"]` | 只作市场归属标签：能装、能按 CoC 筛到，但**不**代表提供 CoC 运行时 |
+| 依赖某个**已注册**的规则运行时（D&D 2024 → `core:dnd2024`） | `"requires": { "rulesets": [{ "id": "core:dnd2024", "minimum_version": 1 }] }` | 客户端没有该运行时 → **装不上**（这是有意的硬依赖） |
+| 只想标注适用规则（例如 CoC 资料册），无需运行时能力 | `"compatible_rulesets": ["coc7"]` | 只作市场归属标签：能装、能按 CoC 筛到，但**不**代表提供 CoC 运行时 |
 | 与规则无关（纯世界设定、地图、资料册） | `"system_agnostic": true` | 任何规则筛选下都会出现，标为「通用」 |
 
 规则：
 
 - `compatible_rulesets` 是字符串数组，最多 6 条；`coc` / `core:coc7` 会被归一化到 `coc7`
 - 它和 `system_agnostic: true` **互斥**（通用包不该限定具体规则）
-- 只有标签、没有运行时的包可以通过校验并发布；等对应运行时落地后，如果你的内容**真的**
-  依赖它的能力，再迁到 `requires.rulesets`，不要为了「看起来更正式」平白加硬依赖
-- 两个字段都不写，索引会给出 warning，客户端只能把它归入「规则未标注」
+- 需要 CoC 7e 进阶机制时，用 `"requires": { "rulesets": [{ "id": "coc7:advanced", "minimum_version": 1 }] }`。
+  `v5.1.0-beta.1` 已注册该运行时，模板默认校验的 `v5.0.8` 尚未提供。发布前请核对[目标正式版与索引支持范围](https://github.com/diceframe/diceframe-plugins/blob/main/CONTRIBUTING.md#投稿前核对版本)。
+- 三项均未声明时，索引会给出警告，客户端将其归为「规则未标注」。
 
 ## 内容包与冒险模组
 
