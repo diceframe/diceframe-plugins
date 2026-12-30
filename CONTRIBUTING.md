@@ -25,6 +25,12 @@
 `runtime.py` 只是 JSON-lines 协议示例，必须替换为你自己的规则实现；不要把 DiceFrame
 源码直接 import 进插件进程。
 
+## 内容包封面（可选）
+
+在发布版本的 `plugin.json` 顶层声明 `"cover": "assets/cover.webp"`，并把图片放在包内相应位置。支持单帧 WebP、PNG 和 JPEG。图片最大 8 MiB，长边不得超过 8192 像素，总像素不得超过 2400 万。推荐 1280 × 720，并将主体放在画面中央。
+
+官方索引从当前可安装的提交提取封面，将缩略图缩至 640 × 360 以内，并移除图片元数据。缩略图只用于商店展示，作者的原始包保持原样。缺图或图片无效时，发布和安装照常进行。封面与内容一样，应具备相应分发权。
+
 ## 第一次投稿
 
 1. 打开 [添加插件](https://github.com/diceframe/diceframe-plugins/issues/new/choose)。

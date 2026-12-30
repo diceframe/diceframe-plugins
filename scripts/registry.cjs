@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { coverBlob, publishReleaseCover } = require("./cover-artifacts.cjs");
 
 const PLUGIN_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -951,6 +952,7 @@ async function githubApi(apiPath, options = {}) {
   const token = options.token || process.env.GITHUB_TOKEN || "";
   const response = await fetch(`https://api.github.com${apiPath}`, {
     method: options.method || "GET",
+    ...(options.maxBytes ? { redirect: options.redirect || "error", signal: AbortSignal.timeout(20_000) } : {}),
     headers: {
       Accept: "application/vnd.github+json",
       "User-Agent": "diceframe-plugin-registry",
@@ -962,11 +964,20 @@ async function githubApi(apiPath, options = {}) {
   });
   if (options.allow404 && response.status === 404) return null;
   if (!response.ok) {
+    if (options.maxBytes) throw new Error(`GitHub API ${response.status}`);
     const text = await response.text();
     throw new Error(`GitHub API ${response.status}: ${text.slice(0, 300)}`);
   }
   if (response.status === 204) return null;
-  return response.json();
+  if (!options.maxBytes) return response.json();
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of response.body || []) {
+    total += chunk.byteLength;
+    if (total > options.maxBytes) throw new Error("GitHub cover source exceeds response size limit");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks, total).toString("utf8"));
 }
 
 async function downloadFileSha256(url, token, maxBytes = 100 * 1024 * 1024) {
@@ -1096,6 +1107,7 @@ async function loadReleaseSnapshot(repositoryUrl, expectedId, token) {
     publishedAt: release.published_at || "",
     commitSha: commit.sha,
     manifest,
+    coverBlob: coverBlob(manifest, files),
     ...policy,
   };
 }
@@ -1199,7 +1211,7 @@ function detailFromSnapshot(entry, snapshot) {
   };
 }
 
-async function generateDetails(entries, token) {
+async function generateDetails(entries, token, { root } = {}) {
   const details = [];
   const warnings = [];
   for (const entry of entries) {
@@ -1227,6 +1239,14 @@ async function generateDetails(entries, token) {
     try {
       const snapshot = await loadReleaseSnapshot(entry.repository_url, entry.id, token);
       const detail = detailFromSnapshot(entry, snapshot);
+      if (root) {
+        try {
+          const digest = await publishReleaseCover(root, detail, snapshot, githubApi, token);
+          if (digest) detail.cover_sha256 = digest;
+        } catch {
+          warnings.push(`${detail.id}: 封面缩略图生成失败`);
+        }
+      }
       details.push(detail);
       warnUndeclaredRuleset(detail, warnings);
       if (Array.isArray(snapshot.nearMissKeys) && snapshot.nearMissKeys.length) {

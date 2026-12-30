@@ -2,7 +2,8 @@
 
 const path = require("path");
 const { generateDetails, readJson, writeJson } = require("./registry.cjs");
-const { buildCatalog } = require("./catalog.cjs");
+const { buildCatalog, validateCatalog } = require("./catalog.cjs");
+const { buildCoverIndex, validateCoverIndex } = require("./cover-artifacts.cjs");
 
 function findSyncFailures(details) {
   return (Array.isArray(details) ? details : [])
@@ -13,13 +14,18 @@ function findSyncFailures(details) {
 async function main() {
   const root = path.resolve(__dirname, "..");
   const entries = readJson(path.join(root, "plugins.json"));
-  const { details, warnings } = await generateDetails(entries, process.env.GITHUB_TOKEN || "");
+  const { details, warnings } = await generateDetails(entries, process.env.GITHUB_TOKEN || "", { root });
   const syncFailures = findSyncFailures(details);
   if (syncFailures.length) {
     throw new Error(`同步未完成，保留现有 plugin_details.json：${syncFailures.join(" | ")}`);
   }
+  const catalog = buildCatalog(details);
+  const covers = buildCoverIndex(details);
+  validateCatalog(catalog, details);
+  validateCoverIndex(root, covers, details);
   writeJson(path.join(root, "plugin_details.json"), details);
-  writeJson(path.join(root, "catalog.json"), buildCatalog(details));
+  writeJson(path.join(root, "catalog.json"), catalog);
+  writeJson(path.join(root, "covers", "index.json"), covers);
   for (const warning of warnings) console.warn(`::warning::${warning}`);
   console.log(`Generated ${details.length} plugin detail record(s).`);
 }
