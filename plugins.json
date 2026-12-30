@@ -307,8 +307,8 @@
     "id": "qq-napcat",
     "repository_url": "https://github.com/diceframe/qq-napcat",
     "branch": "main",
-    "approved_release_tag": "v1.1.0",
-    "approved_commit": "09d24a2680adc288dc478e7536807140da01a26f",
+    "approved_release_tag": "v1.7.0",
+    "approved_commit": "d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb",
     "risk_level": "unrestricted-process",
     "update_policy": "notify",
     "approved_permissions": [
@@ -321,9 +321,9 @@
     ],
     "trust_level": "official",
     "approved_by": "EOEOY",
-    "approved_at": "2026-08-05T00:00:00.000Z",
-    "approved_archive_url": "https://github.com/diceframe/qq-napcat/archive/09d24a2680adc288dc478e7536807140da01a26f.zip",
-    "approved_artifact_sha256": "24da149a0ceb771a9c5c2ebd556c77efe474c9c347c6722e469b1a6ee50990d5",
+    "approved_at": "2026-12-30T08:15:14.000Z",
+    "approved_archive_url": "https://github.com/diceframe/qq-napcat/archive/d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb.zip",
+    "approved_artifact_sha256": "b772fa1a9f45f1c2ec3f23a77c0c77f7ac5030051146c7ef819315dfc8dd20d8",
     "listing_status": "approved"
   },
   {

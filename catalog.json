@@ -1022,7 +1022,7 @@
     {
       "id": "qq-napcat",
       "name": "OneBot",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "summary": "通过 OneBot v11/v12（正向或反向 WebSocket）兼容 NapCat、SnowCatQQ（雪猫）、SnowLuma、Lagrange 等协议端，将 QQ 群聊实时连接到 DiceFrame。",
       "plugin_type": "channel-adapter",
       "installable": true,
@@ -1030,9 +1030,9 @@
       "risk_level": "unrestricted-process",
       "update_policy": "notify",
       "repository_url": "https://github.com/diceframe/qq-napcat",
-      "archive_url": "https://github.com/diceframe/qq-napcat/archive/2ce5e778a89b287c284c910b20a694829671fb92.zip",
-      "release_tag": "v1.6.0",
-      "release_url": "https://github.com/diceframe/qq-napcat/releases/tag/v1.6.0",
+      "archive_url": "https://github.com/diceframe/qq-napcat/archive/d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb.zip",
+      "release_tag": "v1.7.0",
+      "release_url": "https://github.com/diceframe/qq-napcat/releases/tag/v1.7.0",
       "branch": "main",
       "author": "diceframe",
       "stars": 0,
@@ -1060,18 +1060,18 @@
         "game.action"
       ],
       "latest": {
-        "version": "1.6.0",
-        "release_tag": "v1.6.0",
-        "release_url": "https://github.com/diceframe/qq-napcat/releases/tag/v1.6.0",
-        "commit_sha": "2ce5e778a89b287c284c910b20a694829671fb92",
-        "published_at": "2026-12-29T03:51:41Z",
+        "version": "1.7.0",
+        "release_tag": "v1.7.0",
+        "release_url": "https://github.com/diceframe/qq-napcat/releases/tag/v1.7.0",
+        "commit_sha": "d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb",
+        "published_at": "2026-12-30T08:14:33Z",
         "requires_approval": false
       },
-      "commit_sha": "2ce5e778a89b287c284c910b20a694829671fb92",
-      "approved_release_tag": "v1.1.0",
-      "approved_commit": "09d24a2680adc288dc478e7536807140da01a26f",
-      "approved_archive_url": "https://github.com/diceframe/qq-napcat/archive/09d24a2680adc288dc478e7536807140da01a26f.zip",
-      "approved_artifact_sha256": "24da149a0ceb771a9c5c2ebd556c77efe474c9c347c6722e469b1a6ee50990d5",
+      "commit_sha": "d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb",
+      "approved_release_tag": "v1.7.0",
+      "approved_commit": "d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb",
+      "approved_archive_url": "https://github.com/diceframe/qq-napcat/archive/d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb.zip",
+      "approved_artifact_sha256": "b772fa1a9f45f1c2ec3f23a77c0c77f7ac5030051146c7ef819315dfc8dd20d8",
       "docs": "README_CN.md",
       "homepage": "https://github.com/diceframe/qq-napcat",
       "content_profile": "content-pack",
@@ -1085,8 +1085,8 @@
       "min_app_version": "5.0.7",
       "artifact": {
         "distribution": "approved-archive",
-        "url": "https://github.com/diceframe/qq-napcat/archive/09d24a2680adc288dc478e7536807140da01a26f.zip",
-        "sha256": "24da149a0ceb771a9c5c2ebd556c77efe474c9c347c6722e469b1a6ee50990d5"
+        "url": "https://github.com/diceframe/qq-napcat/archive/d2f7718fe3bd0a6deb0b362cf3c7bf85d38307cb.zip",
+        "sha256": "b772fa1a9f45f1c2ec3f23a77c0c77f7ac5030051146c7ef819315dfc8dd20d8"
       }
     },
     {
