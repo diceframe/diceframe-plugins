@@ -1,6 +1,6 @@
 "use strict";
 
-const { execFileSync } = require("node:child_process");
+const childProcess = require("node:child_process");
 const { createHash, randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -8,6 +8,9 @@ const path = require("node:path");
 
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 const MAX_THUMBNAIL_BYTES = 256 * 1024;
+const MAX_INDEX_BYTES = 2 * 1024 * 1024;
+
+class TemporaryCoverError extends Error {}
 const SHA40 = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const isCommit = value => typeof value === "string" && SHA40.test(value);
@@ -73,15 +76,53 @@ function renderCover(format, input) {
   for (const key of ["PATH", "PATHEXT", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR"]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
-  return execFileSync(python, ["-I", "-B", path.join(__dirname, "render-cover.py"), format], {
-    cwd: os.tmpdir(), env, input, timeout: 15_000, maxBuffer: MAX_THUMBNAIL_BYTES,
-  });
+  try {
+    return childProcess.execFileSync(python, ["-I", "-B", path.join(__dirname, "render-cover.py"), format], {
+      cwd: os.tmpdir(), env, input, timeout: 15_000, maxBuffer: MAX_THUMBNAIL_BYTES,
+    });
+  } catch (error) {
+    throw new TemporaryCoverError("Cover decoder unavailable", { cause: error });
+  }
 }
 
 function readCoverFile(filename) {
   const stat = fs.lstatSync(filename);
   if (!stat.isFile() || stat.size > MAX_THUMBNAIL_BYTES || stat.size === 0) return null;
   return fs.readFileSync(filename);
+}
+
+function readPreviousCoverIndex(root) {
+  try {
+    const dir = path.join(root, "covers");
+    if (!fs.lstatSync(dir).isDirectory()) return null;
+    const source = path.join(dir, "index.json");
+    const stat = fs.lstatSync(source);
+    if (!stat.isFile() || stat.size > MAX_INDEX_BYTES) return null;
+    const index = JSON.parse(fs.readFileSync(source, "utf8"));
+    if (index?.schema_version === 1 && index.covers && typeof index.covers === "object" && !Array.isArray(index.covers)) {
+      return index.covers;
+    }
+  } catch {
+    // An absent or damaged prior index must not block publication.
+  }
+  return null;
+}
+
+function reusableCoverDigest(root, previousCovers, detail) {
+  if (!detail.approved_commit || detail.approved_commit !== coverCommit(detail)
+      || !previousCovers || !Object.hasOwn(previousCovers, detail.id)) return "";
+  const previous = previousCovers[detail.id];
+  const digest = previous?.cover_sha256;
+  if (previous?.commit_sha !== detail.approved_commit || !isDigest(digest)) return "";
+
+  try {
+    const jpeg = readCoverFile(path.join(root, "covers", digest + ".jpg"));
+    if (jpeg?.length >= 5 && jpeg.readUInt16BE(0) === 0xffd8 && jpeg.readUInt16BE(jpeg.length - 2) === 0xffd9
+        && createHash("sha256").update(jpeg).digest("hex") === digest) return digest;
+  } catch {
+    // An unreadable or missing file cannot be republished.
+  }
+  return "";
 }
 
 function writeCover(root, jpeg) {
@@ -143,4 +184,7 @@ function validateCoverIndex(root, index, details) {
   }
 }
 
-module.exports = { buildCoverIndex, coverBlob, publishReleaseCover, publishedCoverDigest, validateCoverIndex };
+module.exports = {
+  buildCoverIndex, coverBlob, publishReleaseCover, publishedCoverDigest, readPreviousCoverIndex,
+  reusableCoverDigest, TemporaryCoverError, validateCoverIndex,
+};

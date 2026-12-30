@@ -63,6 +63,7 @@ function fixture(t, { data = png(), stubManifest = manifest, oldManifest = manif
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
   const file = value => json({ type: "file", encoding: "base64", content: Buffer.from(value).toString("base64") });
   const reports = [];
+  const control = { manifest: stubManifest, status: 200 };
   t.mock.method(globalThis, "fetch", async (request, options) => {
     const url = new URL(request);
     assert.equal(url.origin, "https://api.github.com");
@@ -75,7 +76,7 @@ function fixture(t, { data = png(), stubManifest = manifest, oldManifest = manif
       return json({ truncated: false, tree: gitFiles });
     }
     if (endpoint === "/contents/plugin.json") {
-      return file(JSON.stringify(url.searchParams.get("ref") === current ? stubManifest : oldManifest));
+      return file(JSON.stringify(url.searchParams.get("ref") === current ? control.manifest : oldManifest));
     }
     if (endpoint === "/contents/config.schema.json") return file("{}");
     if (endpoint === "/contents/README.md" || endpoint === "/contents/LICENSE") return file("documentation");
@@ -84,12 +85,13 @@ function fixture(t, { data = png(), stubManifest = manifest, oldManifest = manif
       return json({ sha: manifestSha, encoding: "base64", content: manifestBytes.toString("base64"), size: manifestBytes.length });
     }
     if (endpoint === "/git/blobs/" + sha) {
+      if (control.status !== 200) return json({ message: "GitHub temporarily unavailable" }, control.status);
       if (redirect) return new Response("", { status: 302, headers: { Location: "https://example.org/untrusted" } });
       return json({ sha, encoding: "base64", content: data.toString("base64"), size: data.length });
     }
     assert.fail("Unexpected fixture request " + url);
   });
-  return { root, reports, active };
+  return { root, reports, active, control };
 }
 
 test("the approved content cover is generated, bounded, and indexed using the finished JPEG hash", async t => {
@@ -156,4 +158,39 @@ test("traversal, a URL, non-image bytes, image dimensions, size, redirects and b
       assert.equal(details[0].verification_error.startsWith("同步失败："), false);
     });
   }
+});
+
+test("keeps an intact cover for the same approved commit on temporary failure", async t => {
+  const { root, active, control } = fixture(t);
+  const first = await generateDetails([active], "fixture-token", { root });
+  const digest = first.details[0].cover_sha256;
+  const indexPath = path.join(root, "covers", "index.json");
+  const jpegPath = path.join(root, "covers", digest + ".jpg");
+  const originalIndex = buildCoverIndex(first.details);
+  const originalBytes = fs.readFileSync(jpegPath);
+  const keepIndex = index => fs.writeFileSync(indexPath, JSON.stringify(index));
+  const refresh = async record => (await generateDetails([record || active], "fixture-token", { root })).details[0].cover_sha256;
+  keepIndex(originalIndex);
+
+  control.status = 503;
+  assert.equal(await refresh(), digest);
+
+  fs.writeFileSync(jpegPath, "corrupt cache");
+  assert.equal(await refresh(), undefined);
+  fs.writeFileSync(jpegPath, originalBytes);
+  assert.equal(await refresh({ ...active, listing_status: "withdrawn" }), undefined);
+  const otherCommit = buildCoverIndex([{ ...first.details[0], approved_commit: latest }]);
+  keepIndex(otherCommit);
+  assert.equal(await refresh(), undefined);
+  keepIndex(originalIndex);
+
+  control.status = 404;
+  assert.equal(await refresh(), undefined);
+  control.status = 200;
+  control.manifest = { ...manifest, cover: undefined };
+  assert.equal(await refresh(), undefined);
+  control.manifest = manifest;
+
+  t.mock.method(require("node:child_process"), "execFileSync", () => { throw new Error("Decoder unavailable"); });
+  assert.equal(await refresh(), digest);
 });
