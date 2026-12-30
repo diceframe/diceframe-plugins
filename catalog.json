@@ -1088,6 +1088,75 @@
         "url": "https://github.com/diceframe/qq-napcat/archive/09d24a2680adc288dc478e7536807140da01a26f.zip",
         "sha256": "24da149a0ceb771a9c5c2ebd556c77efe474c9c347c6722e469b1a6ee50990d5"
       }
+    },
+    {
+      "id": "shop-catalog",
+      "name": "Rotating Shop Catalog",
+      "version": "1.0.0",
+      "summary": "Deterministic daily rotating shop shelves, authoritative ledger stock, idempotent checkout, and GM private shelf management via DiceFrame Bot Bridge.",
+      "plugin_type": "bot-extension",
+      "installable": true,
+      "status": "approved",
+      "risk_level": "unrestricted-process",
+      "update_policy": "notify",
+      "repository_url": "https://github.com/diceframe/shop-catalog",
+      "archive_url": "https://github.com/diceframe/shop-catalog/archive/02db1b8ed26a8a594e4a5ced709fb14a1146a736.zip",
+      "release_tag": "v1.0.0",
+      "release_url": "https://github.com/diceframe/shop-catalog/releases/tag/v1.0.0",
+      "branch": "main",
+      "author": "diceframe",
+      "stars": 0,
+      "trust_level": "official",
+      "tags": [],
+      "permissions": [
+        "bot.extend",
+        "diceframe.http",
+        "plugin.config",
+        "plugin.data",
+        "process.spawn"
+      ],
+      "approved_permissions": [
+        "bot.extend",
+        "diceframe.http",
+        "plugin.config",
+        "plugin.data",
+        "process.spawn"
+      ],
+      "capabilities": [
+        "bridge.command"
+      ],
+      "latest": {
+        "version": "1.0.0",
+        "release_tag": "v1.0.0",
+        "release_url": "https://github.com/diceframe/shop-catalog/releases/tag/v1.0.0",
+        "commit_sha": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+        "published_at": "2026-12-30T07:34:33Z",
+        "requires_approval": false
+      },
+      "commit_sha": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+      "approved_release_tag": "v1.0.0",
+      "approved_commit": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+      "approved_archive_url": "https://github.com/diceframe/shop-catalog/archive/02db1b8ed26a8a594e4a5ced709fb14a1146a736.zip",
+      "approved_artifact_sha256": "8ab3b3b42b7df2a499dbef26ba56e9420caf43d69a879006403f91092a6ab02f",
+      "docs": "README_CN.md",
+      "homepage": "https://github.com/diceframe/shop-catalog",
+      "content_profile": "content-pack",
+      "content_delivery_mode": "legacy_autoimport",
+      "ruleset_targets": [],
+      "ruleset_declared": false,
+      "system_agnostic": false,
+      "adventure_count": 0,
+      "automation_level": "",
+      "languages": [
+        "zh-CN",
+        "en"
+      ],
+      "min_app_version": "5.0.8",
+      "artifact": {
+        "distribution": "approved-archive",
+        "url": "https://github.com/diceframe/shop-catalog/archive/02db1b8ed26a8a594e4a5ced709fb14a1146a736.zip",
+        "sha256": "8ab3b3b42b7df2a499dbef26ba56e9420caf43d69a879006403f91092a6ab02f"
+      }
     }
   ]
 }

@@ -1501,5 +1501,90 @@
       ],
       "docs": "README_CN.md"
     }
+  },
+  {
+    "id": "shop-catalog",
+    "name": "Rotating Shop Catalog",
+    "version": "1.0.0",
+    "description": "Deterministic daily rotating shop shelves, authoritative ledger stock, idempotent checkout, and GM private shelf management via DiceFrame Bot Bridge.",
+    "plugin_type": "bot-extension",
+    "repository_url": "https://github.com/diceframe/shop-catalog",
+    "branch": "main",
+    "author": "diceframe",
+    "stars": 0,
+    "release_tag": "v1.0.0",
+    "release_url": "https://github.com/diceframe/shop-catalog/releases/tag/v1.0.0",
+    "commit_sha": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+    "latest": {
+      "version": "1.0.0",
+      "release_tag": "v1.0.0",
+      "release_url": "https://github.com/diceframe/shop-catalog/releases/tag/v1.0.0",
+      "commit_sha": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+      "published_at": "2026-12-30T07:34:33Z",
+      "requires_approval": false
+    },
+    "archive_url": "https://github.com/diceframe/shop-catalog/archive/02db1b8ed26a8a594e4a5ced709fb14a1146a736.zip",
+    "distribution": "repository",
+    "risk_level": "unrestricted-process",
+    "update_policy": "notify",
+    "approved_permissions": [
+      "bot.extend",
+      "diceframe.http",
+      "plugin.config",
+      "plugin.data",
+      "process.spawn"
+    ],
+    "approved_release_tag": "v1.0.0",
+    "approved_commit": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+    "approved_archive_url": "https://github.com/diceframe/shop-catalog/archive/02db1b8ed26a8a594e4a5ced709fb14a1146a736.zip",
+    "approved_artifact_sha256": "8ab3b3b42b7df2a499dbef26ba56e9420caf43d69a879006403f91092a6ab02f",
+    "listing_status": "approved",
+    "permission_changes": [],
+    "permissions": [
+      "bot.extend",
+      "diceframe.http",
+      "plugin.config",
+      "plugin.data",
+      "process.spawn"
+    ],
+    "capabilities": [
+      "bridge.command"
+    ],
+    "trust_level": "official",
+    "installable": true,
+    "verification_error": "",
+    "manifest": {
+      "schema_version": 1,
+      "id": "shop-catalog",
+      "name": "Rotating Shop Catalog",
+      "version": "1.0.0",
+      "min_app_version": "5.0.8",
+      "author": "DiceFrame",
+      "license": "MIT",
+      "repository_url": "https://github.com/diceframe/shop-catalog",
+      "default_locale": "zh-CN",
+      "supported_locales": [
+        "zh-CN",
+        "en"
+      ],
+      "description": "Deterministic daily rotating shop shelves, authoritative ledger stock, idempotent checkout, and GM private shelf management via DiceFrame Bot Bridge.",
+      "plugin_type": "bot-extension",
+      "entrypoint": [
+        "{python}",
+        "{plugin_dir}/main.py"
+      ],
+      "config_schema": "config.schema.json",
+      "capabilities": [
+        "bridge.command"
+      ],
+      "permissions": [
+        "process.spawn",
+        "plugin.config",
+        "plugin.data",
+        "bot.extend",
+        "diceframe.http"
+      ],
+      "docs": "README_CN.md"
+    }
   }
 ]

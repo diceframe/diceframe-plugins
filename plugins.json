@@ -325,5 +325,26 @@
     "approved_archive_url": "https://github.com/diceframe/qq-napcat/archive/09d24a2680adc288dc478e7536807140da01a26f.zip",
     "approved_artifact_sha256": "24da149a0ceb771a9c5c2ebd556c77efe474c9c347c6722e469b1a6ee50990d5",
     "listing_status": "approved"
+  },
+  {
+    "id": "shop-catalog",
+    "repository_url": "https://github.com/diceframe/shop-catalog",
+    "branch": "main",
+    "approved_release_tag": "v1.0.0",
+    "approved_commit": "02db1b8ed26a8a594e4a5ced709fb14a1146a736",
+    "approved_archive_url": "https://github.com/diceframe/shop-catalog/archive/02db1b8ed26a8a594e4a5ced709fb14a1146a736.zip",
+    "approved_artifact_sha256": "8ab3b3b42b7df2a499dbef26ba56e9420caf43d69a879006403f91092a6ab02f",
+    "risk_level": "unrestricted-process",
+    "update_policy": "notify",
+    "approved_permissions": [
+      "bot.extend",
+      "diceframe.http",
+      "plugin.config",
+      "plugin.data",
+      "process.spawn"
+    ],
+    "trust_level": "official",
+    "approved_by": "EOEOY",
+    "approved_at": "2026-12-30T07:45:56.084Z"
   }
 ]
