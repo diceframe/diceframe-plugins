@@ -92,6 +92,7 @@
       "approved_release_tag": {"type": "string"},
       "approved_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
       "approved_archive_url": {"type": "string", "format": "uri"},
+      "cover_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
       "approved_artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
       "listing_status": {"enum": ["approved", "paused", "withdrawn"]},
       "listing_status_reason": {"type": "string"},

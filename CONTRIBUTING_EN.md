@@ -25,6 +25,12 @@ For a ruleset runtime, copy [`templates/ruleset-runtime/`](templates/ruleset-run
 `runtime.py` is only a JSON-lines protocol example and must be replaced with the actual rules
 implementation; do not import DiceFrame source code into the plugin process.
 
+## Optional content pack cover
+
+Set a top-level `"cover": "assets/cover.webp"` in the release's `plugin.json` and include the image at that path. Use a single-frame WebP, PNG or JPEG. The source limits are 8 MiB, 8192 pixels per edge and 24 million pixels total. A centered subject on a 1280 × 720 image works well.
+
+The registry takes the cover from the installable commit, resizes the thumbnail to fit within 640 × 360 and removes image metadata. The thumbnail appears in the store. The original pack stays intact, and a missing or invalid cover leaves publication and installation available. Use artwork you have permission to distribute.
+
 ## First submission
 
 1. Open the [plugin submission form](https://github.com/diceframe/diceframe-plugins/issues/new/choose).

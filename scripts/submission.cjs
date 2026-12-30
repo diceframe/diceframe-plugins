@@ -15,6 +15,7 @@ const {
   writeJson,
 } = require("./registry.cjs");
 const { buildCatalog, validateCatalog } = require("./catalog.cjs");
+const { buildCoverIndex, validateCoverIndex } = require("./cover-artifacts.cjs");
 const {
   buildApprovalEntry,
   downloadArchiveToFile,
@@ -239,13 +240,16 @@ async function approve() {
     approvedBy,
   }));
   entries.sort((a, b) => a.id.localeCompare(b.id));
-  const generated = await generateDetails(entries, TOKEN);
+  const generated = await generateDetails(entries, TOKEN, { root: ROOT });
   const catalog = buildCatalog(generated.details);
   validateRegistry(entries, generated.details);
   validateCatalog(catalog, generated.details);
+  const covers = buildCoverIndex(generated.details);
+  validateCoverIndex(ROOT, covers, generated.details);
   writeJson(entriesPath, entries);
   writeJson(path.join(ROOT, "plugin_details.json"), generated.details);
   writeJson(path.join(ROOT, "catalog.json"), catalog);
+  writeJson(path.join(ROOT, "covers", "index.json"), covers);
   fs.appendFileSync(process.env.GITHUB_OUTPUT, `plugin_id=${current.id}\napproved_by=${approvedBy}\n`, "utf8");
 }
 

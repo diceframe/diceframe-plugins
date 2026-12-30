@@ -1,6 +1,7 @@
 "use strict";
 
 const { declaredContributionKinds, rulesetTargets } = require("./registry.cjs");
+const { publishedCoverDigest } = require("./cover-artifacts.cjs");
 
 function stringList(value) {
   return Array.isArray(value) ? [...new Set(value.map(item => String(item || "").trim()).filter(Boolean))] : [];
@@ -70,6 +71,8 @@ function buildCatalog(details) {
         languages: stringList(manifest.supported_locales),
         min_app_version: String(item.min_app_version || manifest.min_app_version || ""),
       };
+      const coverDigest = publishedCoverDigest(item);
+      if (coverDigest) entry.cover_sha256 = coverDigest;
       const contributionKinds = stringList(item.contribution_kinds || declaredContributionKinds(manifest));
       if (contributionKinds.length) entry.contribution_kinds = contributionKinds;
       if (item.listing_status_reason) entry.status_reason = String(item.listing_status_reason);
@@ -91,13 +94,18 @@ function validateCatalog(catalog, details) {
   if (!catalog || catalog.schema_version !== 1 || !Array.isArray(catalog.entries)) {
     throw new Error("catalog.json 必须是 schema_version 1 的对象");
   }
-  const expectedIds = new Set((Array.isArray(details) ? details : []).map(item => String(item && item.id || "")));
+  const expected = new Map((Array.isArray(details) ? details : []).map(item => [String(item?.id || ""), item]));
   const ids = new Set();
   for (const entry of catalog.entries) {
     if (!entry || typeof entry !== "object" || !String(entry.id || "")) throw new Error("catalog 条目缺少 id");
     if (ids.has(entry.id)) throw new Error(`catalog 包含重复 ID：${entry.id}`);
     ids.add(entry.id);
-    if (!expectedIds.has(entry.id)) throw new Error(`catalog 包含未知 ID：${entry.id}`);
+    if (!expected.has(entry.id)) throw new Error(`catalog 包含未知 ID：${entry.id}`);
+    const detail = expected.get(entry.id);
+    const digest = publishedCoverDigest(detail);
+    if ((digest || undefined) !== entry.cover_sha256 || (detail.cover_sha256 !== undefined && !digest)) {
+      throw new Error(`${entry.id} 的 cover_sha256 与实际收录状态不一致`);
+    }
     if (!Array.isArray(entry.permissions) || !Array.isArray(entry.approved_permissions)) {
       throw new Error(`${entry.id} 的 catalog 权限字段必须是数组`);
     }
@@ -106,7 +114,7 @@ function validateCatalog(catalog, details) {
       throw new Error(`${entry.id} 的 catalog 工件身份无效`);
     }
   }
-  if (ids.size !== expectedIds.size) throw new Error("catalog 与 plugin_details.json 的 ID 不一致");
+  if (ids.size !== expected.size) throw new Error("catalog 与 plugin_details.json 的 ID 不一致");
   return true;
 }
 

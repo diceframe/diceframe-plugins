@@ -15,6 +15,7 @@
           "name": {"type": "string"},
           "version": {"type": "string"},
           "summary": {"type": "string"},
+          "cover_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "plugin_type": {"type": "string"},
           "installable": {"type": "boolean"},
           "status": {"type": "string"},

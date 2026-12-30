@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const { buildCatalog } = require("./catalog.cjs");
+const { buildCoverIndex, validateCoverIndex } = require("./cover-artifacts.cjs");
 const { readJson, validateRegistry, writeJson, LISTING_STATUSES } = require("./registry.cjs");
 
 function setListingStatus(entries, details, id, status, reason, at) {
@@ -26,6 +27,7 @@ function setListingStatus(entries, details, id, status, reason, at) {
       item.listing_status_at = at;
     }
   }
+  if (status !== "approved") delete detail.cover_sha256;
   return { id, listing_status: status, ...(nextReason ? { listing_status_reason: nextReason } : {}) };
 }
 
@@ -34,10 +36,13 @@ function updateFiles(root, id, status, reason, at) {
   const details = readJson(path.join(root, "plugin_details.json"));
   const result = setListingStatus(entries, details, id, status, reason, at);
   validateRegistry(entries, details);
+  const covers = buildCoverIndex(details);
+  validateCoverIndex(root, covers, details);
   const writes = [
     [path.join(root, "plugins.json"), entries],
     [path.join(root, "plugin_details.json"), details],
     [path.join(root, "catalog.json"), buildCatalog(details)],
+    [path.join(root, "covers", "index.json"), covers],
   ];
   const token = process.pid + "-" + Date.now();
   const staged = [];
