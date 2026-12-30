@@ -6,7 +6,9 @@ This repository is the public index for DiceFrame community plugins. Plugin sour
 
 ## Submitting a plugin
 
-Open [Issues](https://github.com/diceframe/diceframe-plugins/issues/new/choose), choose “Add plugin”, and provide only the plugin ID and public repository URL. No fork, JSON editing, SHA-256 calculation, or uploaded package is required.
+Open [Issues](https://github.com/diceframe/diceframe-plugins/issues/new/choose), choose “Add plugin”, and provide only the plugin ID and public repository URL. No fork, JSON editing, archive SHA-256 calculation, or uploaded package is required.
+
+Before submitting a content pack, [check compatibility](CONTRIBUTING_EN.md#check-compatibility-before-submitting). The registry still rejects variants, definition patches and runtime version ceilings supported on the host’s `main` branch.
 
 Content packs (worlds, lorebooks, adventure modules) need their own public repository just like other plugins: start from [`templates/content-pack/`](templates/content-pack), which already contains `plugin.json`, a README, a LICENSE and a workflow that creates the Release. Projects that provide an external ruleset runtime should start from [`templates/ruleset-runtime/`](templates/ruleset-runtime); it is a high-risk process plugin and is never treated as a first-party DiceFrame ruleset.
 
@@ -36,7 +38,7 @@ See the [contribution guide](CONTRIBUTING_EN.md) for the complete requirements.
 - Content packs with WASM `mechanics` contributions in `declared_contributions` are classified as `sandbox` with update policy `notify`: they must explicitly declare `mechanics.execute`, must not default `enabled` to `true` in `config.schema.json`, and remain disabled after install until the user explicitly confirms enabling them.
 - Plugins that launch Python, Node, executables, or another process are classified as `unrestricted-process` and only notify users about updates; they are never silently updated.
 - `ruleset-runtime` plugins use the RuntimeProbe stdio process boundary for authoritative rules; they are classified as `unrestricted-process`, always use notification-only updates, and must declare `ruleset_runtime` plus `ruleset.execute`.
-- A permission increase, new mechanics contribution, risk-level change, runtime change, repository transfer, or plugin ID change pauses updates as `approval-required` and requires another review without replacing the previously approved artifact.
+- A permission increase, new contribution kind, changed WASM entry or digest, tighter update policy, risk-level change, runtime change, repository transfer, or plugin ID change pauses updates as `approval-required` and requires another review without replacing the previously approved artifact.
 - Bundled plugins such as QQ / NapCat ship with DiceFrame and are not installed again from the store.
 
 The registry syncs once per day (around 11:17 Beijing time / 03:17 UTC) to generate a static catalog. Approved entries carry the maintainer-approved Release/commit/archive SHA-256; DiceFrame downloads and verifies that exact artifact instead of switching to an author's latest release. Missing approval metadata, a hash mismatch, a failed sync, or a paused listing stops installation while preserving the previous index and installation.

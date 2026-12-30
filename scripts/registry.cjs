@@ -1115,8 +1115,8 @@ function warnUndeclaredRuleset(detail, warnings) {
   warnings.push(
     `${detail.id}: content-pack 未声明适用规则，在线内容包的规则筛选只能归入「规则未标注」。` +
     "声明方式：" +
-    "目标 runtime 已注册（如 core:dnd2024）→ requires.rulesets；" +
-    "目标系统尚无 runtime（CoC 等）→ compatible_rulesets: [\"coc7\"]；" +
+    "依赖特定运行时（如 core:dnd2024 或 coc7:advanced）→ requires.rulesets；" +
+    '仅标注适用规则 → compatible_rulesets: ["coc7"]；' +
     "与规则无关 → system_agnostic: true",
   );
 }

@@ -570,11 +570,12 @@ test("accepts marketplace ruleset labels without a runtime requirement", () => {
   assert.deepEqual(declared, []);
 });
 
-test("the warning points at compatible_rulesets for systems without a runtime", () => {
+test("the warning distinguishes marketplace labels from runtime dependencies", () => {
   const warnings = [];
   warnUndeclaredRuleset({ id: "coc-pack", manifest: { plugin_type: "content-pack" } }, warnings);
-  assert.match(warnings[0], /compatible_rulesets/);
+  assert.match(warnings[0], /compatible_rulesets: \["coc7"\]/);
   assert.match(warnings[0], /system_agnostic/);
+  assert.match(warnings[0], /coc7:advanced.*requires\.rulesets/);
 });
 
 const mechanicsDemoManifest = {

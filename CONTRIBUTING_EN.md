@@ -13,7 +13,7 @@ A plugin must use its own public GitHub repository, with the plugin at the repos
 
 Publish at least one non-draft, non-prerelease GitHub Release. The `plugin.json.version` at that Release must use a three-part version such as `1.0.0`.
 
-Authors do not upload a plugin ZIP or calculate SHA-256. DiceFrame downloads the repository source snapshot at the immutable Git commit referenced by the Release.
+You do not need to upload a ZIP or hash the release archive. A `mechanics` contribution still requires the `sha256` of its `.wasm` entry file.
 
 Content packs (worlds, lorebooks, character templates, adventure modules) and themes or voice presets are ordinary plugins too — `plugin_type` is `content-pack`, `theme` or `voice-pack`. Projects that provide an external ruleset runtime use `plugin_type: ruleset-runtime` and must declare `ruleset_runtime`, an `entrypoint`, and `ruleset.execute`; they follow the same submission flow but are always treated as high-risk process plugins.
 
@@ -43,7 +43,7 @@ For an ordinary update:
 2. Commit the code and create a Git tag.
 3. Publish a non-draft, non-prerelease GitHub Release.
 
-Declarative plugins are checked and prompted when the user opens the plugin store, and updates are installed only after user confirmation, while permissions, contribution risk, and runtime remain unchanged. Full-stylesheet themes, sandboxed mechanics packs (`sandbox`), and process plugins (including `ruleset-runtime`) always use `notify`. **Index sync, user installation, and user enablement are three separate actions**: daily sync refreshes registry metadata only, installation requires user confirmation, and sandboxed mechanics packs remain disabled after install until the user explicitly confirms enabling them. Permission expansion, adding mechanics contributions, a risk-level or runtime change, repository transfer, or plugin ID change pauses updates as `approval-required` (preserving the previously approved artifact) and requires another review.
+Declarative plugins are checked and prompted when the user opens the plugin store, and updates are installed only after user confirmation, while permissions, contribution risk, and runtime remain unchanged. Full-stylesheet themes, sandboxed mechanics packs (`sandbox`), and process plugins (including `ruleset-runtime`) always use `notify`. **Index sync, user installation, and user enablement are three separate actions**: daily sync refreshes registry metadata only, installation requires user confirmation, and sandboxed mechanics packs remain disabled after install until the user explicitly confirms enabling them. Permission expansion, adding contribution kinds, changing an approved WASM entry or digest, tightening the update policy, a risk-level or runtime change, repository transfer, or plugin ID change pauses updates as `approval-required` (preserving the previously approved artifact) and requires another review.
 
 
 ## Automated checks
@@ -72,11 +72,23 @@ A `content-pack` may declare explicit contributions under `declared_contribution
 - `views` (declarative static views): validated for templates, bindings, visibility, and locales; must explicitly declare `min_app_version >= 5.1.0` (`v5.0.8` still treats `views` as `declared_only`).
 - `mechanics` (WASM sandboxed mechanics): classified as `sandbox` with update policy `notify`; must explicitly declare `mechanics.execute` in `permissions` (never strip permissions to pass checks); must explicitly declare `min_app_version >= 5.1.0`; must not set `enabled.default` to `true` in `config.schema.json`; listing opens only once a stable release supports sandbox execution.
 
+### Check compatibility before submitting
+
+The [host extension guide](https://github.com/diceframe/diceframe/blob/main/docs/plugins/EXTENDING_EN.md) tracks `main`. The template currently sets `DICEFRAME_CORE_REF` to `v5.0.8`. The registry uses a [separately pinned validator](scripts/validator-pin.json). Test preview, enablement and gameplay on your target stable release.
+
+| Declaration supported on main | Current registry behavior |
+|---|---|
+| Custom `content` | Specify `schema_version: 1`. The registry rejects `variant`, `composition` and separate `definition_patch` contributions |
+| `requires.rulesets[]` | Accepts `id` and a positive integer `minimum_version`. Rejects `maximum_version`. Set the app requirement separately in `min_app_version` |
+| `kind_schema_versions` and native spell catalogs | The pinned validator predates these features. A passing check cannot establish compatibility |
+
+If your pack depends on an unsupported feature, keep its requirements intact and wait until both the registry and the stable client support it.
+
 ## Theme plugins
 
 - A v2 theme that only changes semantic tokens such as colors and fonts declares `theme.tokens`.
 - A v3 theme that ships full stylesheets and theme assets must also declare `theme.style` and provide the theme document through `contributes.theme`; stylesheets and other assets are declared through `contributes.theme_assets`.
-- `theme.style` is only allowed for `plugin_type: theme`. A full stylesheet shares the app origin and can change the entire interface; `min_app_version` is required and must not be lower than the first release that fully supports the capability (currently planned as `4.0.0`, subject to the release owner).
+- `theme.style` is only allowed for `plugin_type: theme`. A full stylesheet shares the app origin and can change the entire interface; `min_app_version` is required and must not be lower than the first release that fully supports the capability (`4.0.0`).
 - Full-stylesheet themes use the `notify` update policy: new versions are announced and installed only after user confirmation. Token-only v2 themes keep declarative automatic checks.
 - Copy overrides and layout directives live in the v3 theme document (`copy` / `layout`) and may only target host-approved keys and regions.
 
@@ -86,7 +98,7 @@ A `content-pack` may declare explicit contributions under `declared_contribution
 - `sandbox`: a content pack with WASM `mechanics` contributions; must declare `mechanics.execute`, uses `notify`, and remains disabled after install until the user explicitly confirms enabling it.
 - `unrestricted-process`: launches a process (including `ruleset-runtime`, tools, and channel adapters) with the current user's operating-system privileges; updates are notification-only.
 - `bundled`: maintained by the DiceFrame organization and released with the application.
-- `approval-required`: a release expanded permissions, added mechanics contributions, or changed risk/runtime behavior; installation and updates are paused while preserving the previously approved artifact.
+- `approval-required`: a release expanded permissions, added contribution kinds, changed the WASM fingerprint, tightened the update policy, or changed risk/runtime behavior; installation and updates are paused while preserving the previously approved artifact.
 
 Registry inclusion means that the listing rules were satisfied. It is not a security or quality warranty.
 
